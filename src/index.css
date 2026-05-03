@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Biosphere Healthtech — Refined Medical Luxury Design System
+   All colors MUST be HSL. Tokens drive every component.
+*/
+
+@layer base {
+  :root {
+    /* Brand */
+    --primary: 210 92% 45%;          /* #0A74DA Electric Medical Blue */
+    --primary-dark: 210 92% 33%;     /* #0550A0 */
+    --primary-light: 210 100% 62%;   /* #3B9EFF */
+    --primary-foreground: 0 0% 100%;
+
+    --accent: 161 100% 38%;          /* #00C48C Biosphere Green */
+    --accent-muted: 161 65% 89%;     /* #D0F5EC */
+    --accent-foreground: 0 0% 100%;
+
+    /* Neutrals */
+    --neutral-50: 210 25% 98%;       /* #F8FAFB */
+    --neutral-100: 215 28% 95%;      /* #EEF2F7 */
+    --neutral-200: 215 20% 88%;
+    --neutral-500: 215 15% 50%;
+    --neutral-700: 215 25% 25%;
+    --neutral-800: 215 32% 15%;      /* #1A2332 */
+    --neutral-900: 213 43% 9%;       /* #0D1520 */
+
+    /* Semantic shadcn tokens (mapped) */
+    --background: 0 0% 100%;
+    --foreground: 213 43% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 43% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 43% 9%;
+    --secondary: 215 28% 95%;
+    --secondary-foreground: 213 43% 9%;
+    --muted: 215 28% 95%;
+    --muted-foreground: 215 15% 45%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 215 20% 90%;
+    --input: 215 20% 90%;
+    --ring: 210 92% 45%;
+    --radius: 1rem;
+
+    /* Glass */
+    --glass-bg: 0 0% 100%;
+    --glass-border: 0 0% 100%;
+
+    /* Gradients & shadows */
+    --gradient-brand: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+    --gradient-brand-soft: linear-gradient(135deg, hsl(var(--primary) / 0.12), hsl(var(--accent) / 0.12));
+    --gradient-text: linear-gradient(135deg, hsl(var(--primary-light)) 0%, hsl(var(--accent)) 100%);
+    --gradient-dark: radial-gradient(ellipse at top, hsl(213 43% 14%) 0%, hsl(var(--neutral-900)) 70%);
+
+    --shadow-sm: 0 2px 8px -2px hsl(var(--primary) / 0.08);
+    --shadow-md: 0 12px 32px -8px hsl(var(--primary) / 0.18);
+    --shadow-glow: 0 20px 60px -20px hsl(var(--primary) / 0.45);
+    --shadow-glow-accent: 0 20px 60px -20px hsl(var(--accent) / 0.45);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground font-dm antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, h4 {
+    @apply font-syne tracking-tight;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+  }
+}
+
+@layer components {
+  .text-gradient {
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .bg-gradient-brand {
+    background: var(--gradient-brand);
+  }
+  .bg-gradient-dark {
+    background: var(--gradient-dark);
+  }
+  .glass {
+    background: hsl(var(--glass-bg) / 0.08);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid hsl(var(--glass-border) / 0.15);
+  }
+  .glass-light {
+    background: hsl(0 0% 100% / 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsl(0 0% 100% / 0.4);
+  }
+  .grid-pattern {
+    background-image:
+      linear-gradient(hsl(0 0% 100% / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(0 0% 100% / 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .hex-pattern {
+    background-color: hsl(var(--neutral-100));
+    background-image: radial-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .underline-slide {
+    @apply relative after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-full after:origin-right after:scale-x-0 after:bg-gradient-brand after:transition-transform after:duration-300 hover:after:origin-left hover:after:scale-x-100;
+  }
+}
