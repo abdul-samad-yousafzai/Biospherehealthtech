@@ -28,6 +28,9 @@ import JobApplicationPage from "./pages/JobApplicationPage";
 import GalleryPage from "./pages/GalleryPage";
 import NewsPage from "./pages/NewsPage";
 import NewsDetailPage from "./pages/NewsDetailPage";
+import ProductsPage from "./pages/ProductsPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
+import AdminProductsPage from "./pages/admin/AdminProductsPage";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +45,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <AdminDashboardPage /> },
           { path: "jobs", element: <AdminJobsPage /> },
+          { path: "products", element: <AdminProductsPage /> },
           { path: "applications", element: <AdminApplicationsPage /> },
           { path: "gallery", element: <AdminGalleryPage /> },
           { path: "team", element: <AdminTeamPage /> },
@@ -62,6 +66,8 @@ const router = createBrowserRouter([
       { path: "/team", element: <TeamPage /> },
       { path: "/contact", element: <ContactPage /> },
       { path: "/gallery", element: <GalleryPage /> },
+      { path: "/products", element: <ProductsPage /> },
+      { path: "/products/:slug", element: <ProductDetailPage /> },
       { path: "/news", element: <NewsPage /> },
       { path: "/news/:slug", element: <NewsDetailPage /> },
       { path: "/careers", element: <CareersPage /> },

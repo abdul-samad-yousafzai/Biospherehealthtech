@@ -62,7 +62,7 @@ export function Navbar() {
         <BrandLogo light={onHero} />
 
         <nav className="hidden lg:flex items-center gap-8" aria-label="Primary navigation">
-          {PRIMARY_NAV_LINKS.filter((link) => link.label !== "Contact").map((l) => (
+          {PRIMARY_NAV_LINKS.map((l) => (
             <NavLink
               key={l.href}
               to={l.href}
@@ -156,7 +156,7 @@ export function Navbar() {
               variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
               className="container flex flex-col py-6"
             >
-              {PRIMARY_NAV_LINKS.filter((link) => link.label !== "Contact").map((l) => (
+              {PRIMARY_NAV_LINKS.map((l) => (
                 <motion.div
                   key={l.href}
                   variants={{ hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0 } }}

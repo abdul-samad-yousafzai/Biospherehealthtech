@@ -9,6 +9,7 @@ export const COMPANY = {
   phone: "+92 3052197471",
   phone1: "+92 3330909102",
   phoneHref: "tel:+923052197471",
+  phoneHref1: "tel:+923330909102",
   email: "biosphere.healthtech@gmail.com",
   emailHref: "mailto:biosphere.healthtech@gmail.com",
   address: "FF-708, Deans Trade Center, Peshawar",
@@ -19,22 +20,24 @@ export const COMPANY = {
 
 export const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
+  { label: "Products", href: "/products" },
   { label: "Services", href: "/services" },
   { label: "Why Us", href: "/why-us" },
-  { label: "Team", href: "/team" },
-  { label: "Gallery", href: "/gallery" },
   { label: "News & Events", href: "/news" },
+  { label: "Gallery", href: "/gallery" },
+  
+  { label: "Team", href: "/team" },
   { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
+  { label: "About", href: "/about" },
 ];
 
 export const PRIMARY_NAV_LINKS = NAV_LINKS.filter((link) =>
-  ["Home", "About", "Services", "Why Us", "Contact"].includes(link.label),
+  ["Home", "Products" ,"Services", "Why Us" ].includes(link.label),
 );
 
 export const MORE_NAV_LINKS = NAV_LINKS.filter((link) =>
-  ["Team", "Gallery", "News & Events", "Careers"].includes(link.label),
+  ["Team", "Gallery", "News & Events", "Careers", "About" ].includes(link.label),
 );
 
 export const HERO = {

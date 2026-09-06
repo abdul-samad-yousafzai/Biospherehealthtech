@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { Activity, BriefcaseBusiness, FileText, Images, Newspaper, Users } from "lucide-react";
+import { Activity, BriefcaseBusiness, FileText, Images, Newspaper, Package, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAdminApplications, getDashboardCounts, type Application } from "@/lib/applications";
 import { getGalleryCount } from "@/lib/gallery";
 import { getPublishedNewsCount } from "@/lib/news";
+import { getProductsCount } from "@/lib/products";
 import { getTeamCount } from "@/lib/team";
 
 const METRICS = [
   { key: "jobs", label: "Total jobs", icon: BriefcaseBusiness },
   { key: "activeJobs", label: "Active jobs", icon: BriefcaseBusiness },
+  { key: "products", label: "Products", icon: Package },
   { key: "applications", label: "Applications", icon: FileText },
   { key: "newApplications", label: "New applications", icon: Users },
   { key: "galleryItems", label: "Gallery items", icon: Images },
@@ -24,9 +26,9 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([getDashboardCounts(), getAdminApplications(), getGalleryCount(), getTeamCount(), getPublishedNewsCount()])
-      .then(([nextCounts, applications, galleryItems, teamMembers, publishedNews]) => {
-        setCounts({ ...nextCounts, galleryItems, teamMembers, publishedNews });
+    Promise.all([getDashboardCounts(), getAdminApplications(), getGalleryCount(), getTeamCount(), getPublishedNewsCount(), getProductsCount()])
+      .then(([nextCounts, applications, galleryItems, teamMembers, publishedNews, products]) => {
+        setCounts({ ...nextCounts, galleryItems, teamMembers, publishedNews, products });
         setRecentApplications(applications.slice(0, 5));
       })
       .catch(() => setError("Unable to load dashboard metrics. Please try again."))
