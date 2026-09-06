@@ -116,7 +116,7 @@ export const TEAM = [
   {
     initials: "MF",
     name: "Muhammad Fahad",
-    role: "Director Operations",
+    role: "Co-Founder",
     accent: "accent" as const,
     bio: "Strategic Partner at Biosphere Healthtech, contributing to innovative medical equipment solutions and healthcare technology services.",
     linkedin: "https://www.linkedin.com/in/fahad305?utm_source=share_via&utm_content=profile&utm_medium=member_android",

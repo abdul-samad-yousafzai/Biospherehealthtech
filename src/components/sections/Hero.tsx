@@ -148,10 +148,10 @@ export function Hero() {
 
           <motion.div variants={fadeUp} className="mt-9 flex flex-wrap gap-3">
             <Link
-              to="/services"
+              to="/Products"
               className="group inline-flex items-center gap-2 rounded-full bg-gradient-brand px-7 py-3.5 text-sm font-semibold text-white shadow-glow hover:shadow-glow-accent hover:-translate-y-0.5 transition-all"
             >
-              Explore Services
+              Explore Products
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
