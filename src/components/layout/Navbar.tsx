@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { NAV_LINKS, COMPANY } from "@/constants/data";
+import { MORE_NAV_LINKS, PRIMARY_NAV_LINKS } from "@/constants/data";
 
 /** Sticky, blur-glass navbar that morphs after 80px scroll. */
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const location = useLocation();
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 80);
@@ -18,7 +21,26 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setMoreOpen(false);
+    setMobileMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) setMoreOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMoreOpen(false);
+    }
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -39,8 +61,8 @@ export function Navbar() {
       <div className="container flex h-16 md:h-20 items-center justify-between">
         <BrandLogo light={onHero} />
 
-        <nav className="hidden lg:flex items-center gap-9">
-          {NAV_LINKS.map((l) => (
+        <nav className="hidden lg:flex items-center gap-8" aria-label="Primary navigation">
+          {PRIMARY_NAV_LINKS.filter((link) => link.label !== "Contact").map((l) => (
             <NavLink
               key={l.href}
               to={l.href}
@@ -58,16 +80,52 @@ export function Navbar() {
               {l.label}
             </NavLink>
           ))}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-3">
-          <Link
-            to="/contact"
-            className="inline-flex items-center rounded-full bg-gradient-brand px-5 py-2.5 text-sm font-semibold text-white shadow-glow hover:shadow-glow-accent transition-all hover:-translate-y-0.5"
-          >
-            Contact Us
-          </Link>
-        </div>
+              <div ref={moreMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={moreOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setMoreOpen((value) => !value)}
+                  className={`underline-slide inline-flex items-center gap-1 text-sm font-medium transition-colors ${
+                    MORE_NAV_LINKS.some((link) => location.pathname === link.href || location.pathname.startsWith(`${link.href}/`))
+                      ? "text-primary"
+                      : onHero ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-primary"
+                  }`}
+                >
+                  More <ChevronDown className={`h-4 w-4 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+                </button>
+                <AnimatePresence>
+                  {moreOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.15 }}
+                      role="menu"
+                      className="absolute left-1/2 top-full mt-4 w-52 -translate-x-1/2 rounded-2xl border border-neutral-100 bg-white p-2 shadow-elegant"
+                    >
+                      {MORE_NAV_LINKS.map((link) => (
+                        <NavLink
+                          key={link.href}
+                          to={link.href}
+                          role="menuitem"
+                          onClick={() => setMoreOpen(false)}
+                          className={({ isActive }) => `block rounded-xl px-3 py-2.5 text-sm transition-colors ${isActive || location.pathname.startsWith(`${link.href}/`) ? "bg-primary/10 font-semibold text-primary" : "text-neutral-700 hover:bg-neutral-50 hover:text-primary"}`}
+                        >
+                          {link.label}
+                        </NavLink>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              <NavLink
+                to="/contact"
+                className={({ isActive }) => `underline-slide text-sm font-medium transition-colors ${isActive ? "text-primary" : onHero ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-primary"}`}
+              >
+                Contact
+              </NavLink>
+            </nav>
 
         <button
           aria-label="Toggle menu"
@@ -98,7 +156,7 @@ export function Navbar() {
               variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
               className="container flex flex-col py-6"
             >
-              {NAV_LINKS.map((l) => (
+              {PRIMARY_NAV_LINKS.filter((link) => link.label !== "Contact").map((l) => (
                 <motion.div
                   key={l.href}
                   variants={{ hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0 } }}
@@ -116,12 +174,32 @@ export function Navbar() {
                   </NavLink>
                 </motion.div>
               ))}
-              <Link
-                to="/contact"
-                className="mt-5 inline-flex items-center justify-center rounded-full bg-gradient-brand px-5 py-3 text-sm font-semibold text-white shadow-glow"
+              <button
+                type="button"
+                aria-expanded={mobileMoreOpen}
+                aria-controls="mobile-more-menu"
+                onClick={() => setMobileMoreOpen((value) => !value)}
+                className="flex items-center justify-between border-b border-neutral-100 py-3 text-left text-base font-medium text-neutral-800"
               >
-                Contact Us
-              </Link>
+                More <ChevronDown className={`h-4 w-4 transition-transform ${mobileMoreOpen ? "rotate-180" : ""}`} />
+              </button>
+              <AnimatePresence initial={false}>
+                {mobileMoreOpen && (
+                  <motion.div id="mobile-more-menu" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden pl-4">
+                    {MORE_NAV_LINKS.map((link) => (
+                      <NavLink key={link.href} to={link.href} onClick={() => setMobileMoreOpen(false)} className={({ isActive }) => `block border-b border-neutral-100 py-3 text-sm ${isActive || location.pathname.startsWith(`${link.href}/`) ? "font-semibold text-primary" : "text-neutral-700"}`}>
+                        {link.label}
+                      </NavLink>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <NavLink
+                to="/contact"
+                className={({ isActive }) => `block border-b border-neutral-100 py-3 text-base font-medium ${isActive ? "text-primary" : "text-neutral-800"}`}
+              >
+                Contact
+              </NavLink>
             </motion.nav>
           </motion.div>
         )}

@@ -23,8 +23,19 @@ export const NAV_LINKS = [
   { label: "Services", href: "/services" },
   { label: "Why Us", href: "/why-us" },
   { label: "Team", href: "/team" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "News & Events", href: "/news" },
+  { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
 ];
+
+export const PRIMARY_NAV_LINKS = NAV_LINKS.filter((link) =>
+  ["Home", "About", "Services", "Why Us", "Contact"].includes(link.label),
+);
+
+export const MORE_NAV_LINKS = NAV_LINKS.filter((link) =>
+  ["Team", "Gallery", "News & Events", "Careers"].includes(link.label),
+);
 
 export const HERO = {
   badge: "Pakistan's Trusted Medical Equipment Partner",
