@@ -1,4 +1,5 @@
- /**
+```tsx
+/**
  * Centralized site content for Biosphere Healthtech.
  * Edit text here — never hardcode in JSX.
  */
@@ -20,8 +21,8 @@ export const COMPANY = {
 
   whatsappHref: "https://wa.me/923052197471",
 
-  // Add your real LinkedIn company URL here when available.
-  linkedinHref: "#",
+  linkedinHref:
+    "https://www.linkedin.com/company/biosphere-healthtech/posts/?feedView=all",
 
   foundedYear: 2019,
 };
@@ -192,3 +193,4 @@ export const TEAM = [
       "https://www.linkedin.com/in/fahad305?utm_source=share_via&utm_content=profile&utm_medium=member_android",
   },
 ];
+```
