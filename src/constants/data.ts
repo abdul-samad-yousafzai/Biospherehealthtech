@@ -13,8 +13,8 @@ export const COMPANY = {
   phoneHref: "tel:+923052197471",
   phoneHref1: "tel:+923330909102",
 
-  email: "biosphere.healthtech@gmail.com",
-  emailHref: "mailto:biosphere.healthtech@gmail.com",
+  emailHref:
+  "https://mail.google.com/mail/?view=cm&fs=1&to=biosphere.healthtech@gmail.com",
 
   address: "FF-708, Deans Trade Center, Peshawar",
 
