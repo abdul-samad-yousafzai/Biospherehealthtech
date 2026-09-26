@@ -24,6 +24,7 @@ export function Footer() {
 
             {/* Social Links */}
             <div className="mt-6 flex items-center gap-3">
+
               {/* WhatsApp */}
               <a
                 href={COMPANY.whatsappHref}
@@ -38,6 +39,8 @@ export function Footer() {
               {/* Email */}
               <a
                 href={COMPANY.emailHref}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Email"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 hover:bg-primary hover:border-primary transition-colors"
               >
@@ -54,6 +57,7 @@ export function Footer() {
               >
                 <FaLinkedinIn className="h-4 w-4" />
               </a>
+
             </div>
           </div>
 
@@ -108,6 +112,7 @@ export function Footer() {
               {/* Address */}
               <li className="flex gap-3">
                 <MapPin className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+
                 <span>{COMPANY.address}</span>
               </li>
 
@@ -116,12 +121,13 @@ export function Footer() {
                 <Mail className="h-4 w-4 text-accent shrink-0 mt-0.5" />
 
                 <a
-  href={COMPANY.emailHref}
-  aria-label="Email"
-  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 hover:bg-primary hover:border-primary transition-colors"
->
-  <Mail className="h-4 w-4" />
-</a>
+                  href={COMPANY.emailHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-accent transition-colors break-all"
+                >
+                  {COMPANY.email}
+                </a>
               </li>
 
               {/* Phone 1 */}
