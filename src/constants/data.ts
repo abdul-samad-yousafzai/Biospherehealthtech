@@ -1,4 +1,3 @@
-```tsx
 /**
  * Centralized site content for Biosphere Healthtech.
  * Edit text here — never hardcode in JSX.
@@ -193,4 +192,3 @@ export const TEAM = [
       "https://www.linkedin.com/in/fahad305?utm_source=share_via&utm_content=profile&utm_medium=member_android",
   },
 ];
-```
