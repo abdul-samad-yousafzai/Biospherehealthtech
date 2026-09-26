@@ -1,4 +1,3 @@
-```tsx
 import { Mail, MapPin, Phone } from "lucide-react";
 import { FaLinkedinIn, FaWhatsapp } from "react-icons/fa";
 import { Link } from "react-router-dom";
@@ -164,4 +163,3 @@ export function Footer() {
     </footer>
   );
 }
-```
