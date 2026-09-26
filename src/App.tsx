@@ -28,7 +28,7 @@ import JobApplicationPage from "./pages/JobApplicationPage";
 import GalleryPage from "./pages/GalleryPage";
 import NewsPage from "./pages/NewsPage";
 import NewsDetailPage from "./pages/NewsDetailPage";
-import ProductsPage from "./pages/ProductsPage";
+import ProductsPage from "./pages/productsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
 
