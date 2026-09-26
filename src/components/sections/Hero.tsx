@@ -148,7 +148,7 @@ export function Hero() {
 
           <motion.div variants={fadeUp} className="mt-9 flex flex-wrap gap-3">
             <Link
-              to="/Products"
+              to="/products"
               className="group inline-flex items-center gap-2 rounded-full bg-gradient-brand px-7 py-3.5 text-sm font-semibold text-white shadow-glow hover:shadow-glow-accent hover:-translate-y-0.5 transition-all"
             >
               Explore Products
@@ -193,7 +193,7 @@ export function Hero() {
             ✅ Equipment Certified
           </FloatingCard>
           <FloatingCard className="top-1/2 -translate-y-1/2 right-0 md:-right-4" delay={2.4}>
-            🛠 24/7 Maintenance
+            🛠 Technical Maintenance
           </FloatingCard>
         </motion.div>
       </div>
