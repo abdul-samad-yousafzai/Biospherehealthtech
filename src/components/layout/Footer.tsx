@@ -117,13 +117,11 @@ export function Footer() {
 
                 <a
   href={COMPANY.emailHref}
-  target="_blank"
-  rel="noopener noreferrer"
   aria-label="Email"
   className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 hover:bg-primary hover:border-primary transition-colors"
-    >
-                   <Mail className="h-4 w-4" />
-                </a>
+>
+  <Mail className="h-4 w-4" />
+</a>
               </li>
 
               {/* Phone 1 */}
