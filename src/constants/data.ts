@@ -1,8 +1,3 @@
-/**
- * Centralized site content for Biosphere Healthtech.
- * Edit text here — never hardcode in JSX.
- */
-
 export const COMPANY = {
   name: "Biosphere Healthtech",
   tagline: "Medical Equipment & Healthcare Solutions in Pakistan",
@@ -13,9 +8,9 @@ export const COMPANY = {
   phoneHref: "tel:+923052197471",
   phoneHref1: "tel:+923330909102",
 
- emailHref: "biosphere.healthtech@gmail.com",
+  email: "biosphere.healthtech@gmail.com",
   emailHref:
-  "https://mail.google.com/mail/?view=cm&fs=1&to=biosphere.healthtech@gmail.com",
+    "https://mail.google.com/mail/?view=cm&fs=1&to=biosphere.healthtech@gmail.com",
 
   address: "FF-708, Deans Trade Center, Peshawar",
 
