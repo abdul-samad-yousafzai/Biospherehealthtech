@@ -105,7 +105,16 @@ function renderRouteHtml(route, metadata) {
   html = updateMeta(html, "og:url", canonicalUrl);
   html = updateMeta(html, "twitter:title", metadata.title);
   html = updateMeta(html, "twitter:description", metadata.description);
-  return updateCanonical(html, canonicalUrl);
+  html = updateCanonical(html, canonicalUrl);
+
+  // Hidden H1 in the raw HTML so crawlers that do not run JavaScript see one.
+  const h1Text = metadata.title.split(" | ")[0];
+  html = html.replace(
+    /<div id="root">[\s\S]*?<\/div>/,
+    () =>
+      `<div id="root"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">${escapeHtml(h1Text)}</h1></div>`,
+  );
+  return html;
 }
 
 function cleanDescription(value) {
@@ -255,7 +264,7 @@ for (const config of dynamicTables) {
   const rows = await fetchPublishedRows(config.table, config.select, config.filter);
   for (const row of rows) {
     const route = config.route(row);
-    if (!route || !row.title && !row.name) {
+    if (!route || (!row.title && !row.name)) {
       console.warn(`[generate-seo] Skipping invalid ${config.table} row.`);
       continue;
     }
