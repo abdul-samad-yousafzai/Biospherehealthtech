@@ -43,13 +43,13 @@ export function Contact() {
     };
   }, []);
 
+  const whatsappHref = buildWhatsAppHref(contact.whatsapp);
+  const emailHref = buildMailtoHref(contact.email);
   const info = [
     { icon: <MapPin className="h-5 w-5" />, label: "Visit Us", value: contact.address, href: undefined },
     { icon: <Mail className="h-5 w-5" />, label: "Email Us", value: contact.email, href: emailHref },
     { icon: <Phone className="h-5 w-5" />, label: "Call Us", value: contact.phone, href: buildTelephoneHref(contact.phone) },
   ];
-  const whatsappHref = buildWhatsAppHref(contact.whatsapp);
-  const emailHref = buildMailtoHref(contact.email);
 
   function update<K extends keyof FormData>(k: K, v: string) {
     setData((d) => ({ ...d, [k]: v }));
