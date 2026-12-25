@@ -45,10 +45,11 @@ export function Contact() {
 
   const info = [
     { icon: <MapPin className="h-5 w-5" />, label: "Visit Us", value: contact.address, href: undefined },
-    { icon: <Mail className="h-5 w-5" />, label: "Email Us", value: contact.email, href: buildMailtoHref(contact.email) },
+    { icon: <Mail className="h-5 w-5" />, label: "Email Us", value: contact.email, href: emailHref },
     { icon: <Phone className="h-5 w-5" />, label: "Call Us", value: contact.phone, href: buildTelephoneHref(contact.phone) },
   ];
   const whatsappHref = buildWhatsAppHref(contact.whatsapp);
+  const emailHref = buildMailtoHref(contact.email);
 
   function update<K extends keyof FormData>(k: K, v: string) {
     setData((d) => ({ ...d, [k]: v }));
@@ -99,12 +100,55 @@ export function Contact() {
                   </div>
                   <div>
                     <div className="text-xs uppercase tracking-wider text-neutral-500 font-medium">{i.label}</div>
-                    <div className="mt-1 text-neutral-900 font-medium break-all">{i.value}</div>
+                    <div className="mt-1 flex items-center gap-2 text-neutral-900 font-medium break-all">
+                      <span>{i.value}</span>
+                    </div>
                   </div>
                 </div>
               );
+              if (i.label === "Call Us") {
+                return (
+                  <div key={i.label}>
+                    {i.href ? (
+                      <div className="flex items-start gap-4 rounded-2xl bg-white p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-brand text-white shadow-glow shrink-0">
+                          {i.icon}
+                        </div>
+                        <div>
+                          <div className="text-xs uppercase tracking-wider text-neutral-500 font-medium">{i.label}</div>
+                          <div className="mt-1 flex items-center gap-2 text-neutral-900 font-medium break-all">
+                            <a href={i.href} className="hover:text-primary transition-colors">{i.value}</a>
+                            {whatsappHref && (
+                              <a
+                                href={whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="WhatsApp"
+                                className="shrink-0 text-accent transition-colors hover:text-primary"
+                              >
+                                <FaWhatsapp className="h-4 w-4" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      Body
+                    )}
+                  </div>
+                );
+              }
               return i.href ? (
-                <a key={i.label} href={i.href} className="block">{Body}</a>
+                <a
+                  key={i.label}
+                  href={i.href}
+                  {...(i.label === "Email Us"
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="block"
+                >
+                  {Body}
+                </a>
               ) : (
                 <div key={i.label}>{Body}</div>
               );

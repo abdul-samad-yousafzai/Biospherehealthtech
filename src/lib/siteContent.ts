@@ -124,7 +124,7 @@ export function buildWhatsAppHref(value: string): string | undefined {
 export function buildMailtoHref(value: string): string | undefined {
   const parsed = companyContactSchema.shape.email.safeParse(value);
   if (!parsed.success) return undefined;
-  return `mailto:${value.trim()}`;
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(value.trim())}`;
 }
 
 export async function getSiteContent(): Promise<SiteContent> {

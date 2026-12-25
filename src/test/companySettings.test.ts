@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COMPANY } from "@/constants/data";
 import {
+  buildMailtoHref,
   buildTelephoneHref,
   buildWhatsAppHref,
   COMPANY_CONTACT_DEFAULTS,
@@ -30,6 +31,16 @@ describe("company settings", () => {
     expect(buildWhatsAppHref(COMPANY_CONTACT_DEFAULTS.whatsapp)).toBe(COMPANY.whatsappHref);
     expect(buildTelephoneHref(COMPANY_CONTACT_DEFAULTS.phone)).toBe(COMPANY.phoneHref);
     expect(buildTelephoneHref("not a phone number")).toBeUndefined();
+  });
+
+  it("builds Gmail compose and WhatsApp links correctly", () => {
+    expect(buildMailtoHref("person+test@example.com")).toBe(
+      "https://mail.google.com/mail/?view=cm&fs=1&to=person%2Btest%40example.com",
+    );
+    expect(buildMailtoHref("not-an-email")).toBeUndefined();
+    expect(buildWhatsAppHref("+92 (305) 219-7471")).toBe(
+      "https://wa.me/923052197471",
+    );
   });
 
   it("requires phone numbers to include a country code", () => {
