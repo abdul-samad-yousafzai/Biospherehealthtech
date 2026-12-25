@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -7,6 +7,14 @@ import { FaLinkedinIn, FaWhatsapp } from "react-icons/fa";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { COMPANY, SERVICES } from "@/constants/data";
 import { fadeUp, stagger } from "@/lib/motion";
+import {
+  buildMailtoHref,
+  buildTelephoneHref,
+  buildWhatsAppHref,
+  COMPANY_CONTACT_DEFAULTS,
+  getCompanyContactSettings,
+  type CompanyContactSettings,
+} from "@/lib/siteContent";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
@@ -19,16 +27,28 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 type Errors = Partial<Record<keyof FormData, string>>;
 
-const INFO = [
-  { icon: <MapPin className="h-5 w-5" />, label: "Visit Us", value: COMPANY.address, href: undefined },
-  { icon: <Mail className="h-5 w-5" />, label: "Email Us", value: COMPANY.email, href: COMPANY.emailHref },
-  { icon: <Phone className="h-5 w-5" />, label: "Call Us", value: COMPANY.phone, href: COMPANY.phoneHref },
-];
-
 export function Contact() {
+  const [contact, setContact] = useState<CompanyContactSettings>(COMPANY_CONTACT_DEFAULTS);
   const [data, setData] = useState<FormData>({ name: "", email: "", phone: "", service: "", message: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getCompanyContactSettings().then((settings) => {
+      if (active) setContact(settings);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const info = [
+    { icon: <MapPin className="h-5 w-5" />, label: "Visit Us", value: contact.address, href: undefined },
+    { icon: <Mail className="h-5 w-5" />, label: "Email Us", value: contact.email, href: buildMailtoHref(contact.email) },
+    { icon: <Phone className="h-5 w-5" />, label: "Call Us", value: contact.phone, href: buildTelephoneHref(contact.phone) },
+  ];
+  const whatsappHref = buildWhatsAppHref(contact.whatsapp);
 
   function update<K extends keyof FormData>(k: K, v: string) {
     setData((d) => ({ ...d, [k]: v }));
@@ -71,7 +91,7 @@ export function Contact() {
         >
           {/* Left info */}
           <motion.div variants={fadeUp} className="space-y-5">
-            {INFO.map((i) => {
+            {info.map((i) => {
               const Body = (
                 <div className="flex items-start gap-4 rounded-2xl bg-white p-5 md:p-6 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-brand text-white shadow-glow shrink-0">
@@ -111,20 +131,22 @@ export function Contact() {
                   </div>
                 </div>
                 <div className="rounded-full bg-white/90 backdrop-blur px-4 py-1.5 text-sm font-medium text-neutral-800 shadow-soft">
-                  Deans Trade Center, Peshawar
+                  {contact.address}
                 </div>
               </div>
             </div>
 
             {/* Social */}
             <div className="flex items-center gap-3">
-              <a href={COMPANY.whatsappHref} aria-label="WhatsApp" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-accent hover:text-white hover:border-accent transition-colors">
-                <FaWhatsapp className="h-5 w-5" />
-              </a>
-              <a href={COMPANY.emailHref} aria-label="Email" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-primary hover:text-white hover:border-primary transition-colors">
+              {whatsappHref && (
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-accent hover:text-white hover:border-accent transition-colors">
+                  <FaWhatsapp className="h-5 w-5" />
+                </a>
+              )}
+              <a href={buildMailtoHref(contact.email)} aria-label="Email" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-primary hover:text-white hover:border-primary transition-colors">
                 <Mail className="h-5 w-5" />
               </a>
-              <a href={COMPANY.linkedinHref} aria-label="LinkedIn" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-primary hover:text-white hover:border-primary transition-colors">
+              <a href={COMPANY.linkedinHref} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-primary hover:text-white hover:border-primary transition-colors">
                 <FaLinkedinIn className="h-5 w-5" />
               </a>
             </div>

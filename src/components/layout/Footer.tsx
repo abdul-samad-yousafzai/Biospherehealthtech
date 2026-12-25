@@ -1,13 +1,72 @@
+import { useEffect, useState } from "react";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { FaLinkedinIn, FaWhatsapp } from "react-icons/fa";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaLink,
+  FaLinkedinIn,
+  FaTiktok,
+  FaWhatsapp,
+  FaXTwitter,
+  FaYoutube,
+} from "react-icons/fa6";
+import type { IconType } from "react-icons";
 import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { COMPANY, NAV_LINKS, SERVICES } from "@/constants/data";
+import {
+  buildMailtoHref,
+  buildTelephoneHref,
+  buildWhatsAppHref,
+  COMPANY_CONTACT_DEFAULTS,
+  getCompanyContactSettings,
+  type CompanyContactSettings,
+} from "@/lib/siteContent";
+import {
+  getSocialLinks,
+  type SocialLinkRecord,
+  type SocialPlatform,
+} from "@/lib/socialLinks";
 
 const FOOTER_LINK_ORDER = ["Home", "About", "Products", "Services", "Careers", "Contact"];
+const SOCIAL_ICONS: Record<SocialPlatform, IconType> = {
+  whatsapp: FaWhatsapp,
+  linkedin: FaLinkedinIn,
+  facebook: FaFacebookF,
+  instagram: FaInstagram,
+  youtube: FaYoutube,
+  x: FaXTwitter,
+  tiktok: FaTiktok,
+  other: FaLink,
+};
 
 /** Site-wide footer with brand, quick links, services, and contact info. */
 export function Footer() {
+  const [contact, setContact] = useState<CompanyContactSettings>(COMPANY_CONTACT_DEFAULTS);
+  const [socialLinks, setSocialLinks] = useState<SocialLinkRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void getCompanyContactSettings().then((settings) => {
+      if (active) setContact(settings);
+    });
+    void getSocialLinks()
+      .then((links) => {
+        if (active) setSocialLinks(links);
+      })
+      .catch((error) => {
+        console.error("[social-links] Unable to load active social links.", error);
+        if (active) setSocialLinks([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const emailHref = buildMailtoHref(contact.email);
+  const phoneHref = buildTelephoneHref(contact.phone);
+  const phone1Href = buildTelephoneHref(contact.phone1);
+
   return (
     <footer className="relative bg-neutral-900 text-white/80">
       <div className="absolute inset-0 grid-pattern opacity-40 pointer-events-none" />
@@ -23,7 +82,7 @@ export function Footer() {
             </p>
             <p className="mt-4 flex gap-3 text-sm leading-relaxed text-white/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span>{COMPANY.address}</span>
+              <span>{contact.address}</span>
             </p>
           </div>
 
@@ -69,34 +128,37 @@ export function Footer() {
             <ul className="space-y-4 text-sm text-white/70">
               <li className="flex gap-3">
                 <MapPin className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                <span>{COMPANY.address}</span>
+                <span>{contact.address}</span>
               </li>
               <li className="flex gap-3">
                 <Mail className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                <a
-                  href={COMPANY.emailHref}
-                  className="hover:text-accent transition-colors break-all"
-                >
-                  {COMPANY.email}
-                </a>
+                {emailHref ? (
+                  <a href={emailHref} className="hover:text-accent transition-colors break-all">
+                    {contact.email}
+                  </a>
+                ) : (
+                  <span className="break-all">{contact.email}</span>
+                )}
               </li>
               <li className="flex gap-3">
                 <Phone className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                <a
-                  href={COMPANY.phoneHref}
-                  className="hover:text-accent transition-colors"
-                >
-                  {COMPANY.phone}
-                </a>
+                {phoneHref ? (
+                  <a href={phoneHref} className="hover:text-accent transition-colors">
+                    {contact.phone}
+                  </a>
+                ) : (
+                  <span>{contact.phone}</span>
+                )}
               </li>
               <li className="flex gap-3">
                 <Phone className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                <a
-                  href={COMPANY.phoneHref1}
-                  className="hover:text-accent transition-colors"
-                >
-                  {COMPANY.phone1}
-                </a>
+                {phone1Href ? (
+                  <a href={phone1Href} className="hover:text-accent transition-colors">
+                    {contact.phone1}
+                  </a>
+                ) : (
+                  <span>{contact.phone1}</span>
+                )}
               </li>
             </ul>
           </div>
@@ -104,24 +166,30 @@ export function Footer() {
           <div>
             <h4 className="mb-5 font-syne text-lg font-bold text-white">Social Media Links</h4>
             <div className="flex items-center gap-3">
-              <a
-                href={COMPANY.whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-colors hover:border-accent hover:bg-accent"
-              >
-                <FaWhatsapp className="h-4 w-4" />
-              </a>
-              <a
-                href={COMPANY.linkedinHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-colors hover:border-primary hover:bg-primary"
-              >
-                <FaLinkedinIn className="h-4 w-4" />
-              </a>
+              {socialLinks.map((socialLink) => {
+                const Icon = SOCIAL_ICONS[socialLink.platform];
+                const href =
+                  socialLink.platform === "whatsapp"
+                    ? buildWhatsAppHref(contact.whatsapp)
+                    : socialLink.url;
+                if (!href) return null;
+                const hoverStyle =
+                  socialLink.platform === "whatsapp"
+                    ? "hover:border-accent hover:bg-accent"
+                    : "hover:border-primary hover:bg-primary";
+                return (
+                  <a
+                    key={socialLink.id}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={socialLink.label}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 transition-colors ${hoverStyle}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>
