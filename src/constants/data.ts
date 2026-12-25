@@ -67,10 +67,10 @@ export const ABOUT = {
     "Founded in 2019, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.",
 
   mission:
-    "To provide healthcare providers in Pakistan with reliable medical equipment, professional installation, transparent service, and dependable after-sales technical support.",
+    "To provide reliable medical equipment and innovative healthcare technology solutions while continuously improving healthcare services and accessibility.",
 
   vision:
-    "A future where healthcare providers across Pakistan have reliable access to quality diagnostic technology, professional installation, and responsive technical support.",
+    "To become a trusted name in the healthcare technology industry and expand into medical equipment manufacturing in the future through innovation, quality, and excellence.",
 
   stats: [
     {
@@ -100,7 +100,7 @@ export const SERVICES = [
     title: "Ultrasound Sales & Services",
     icon: "wave",
     description:
-      "Supply, installation, maintenance, and after-sales support for diagnostic ultrasound systems from established medical equipment manufacturers.",
+      "Supply, installation, maintenance, and after-sales support for diagnostic ultrasound systems from established healthcare suppliers.",
   },
 
   {
@@ -144,7 +144,7 @@ export const FEATURES = [
   {
     icon: "medal",
     title: "Quality Equipment",
-    text: "Medical equipment sourced from established and verified manufacturers.",
+    text: "Medical equipment sourced from established and verified suppliers.",
   },
 
   {

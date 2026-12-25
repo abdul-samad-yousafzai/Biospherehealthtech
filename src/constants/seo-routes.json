@@ -1,0 +1,42 @@
+{
+  "/": {
+    "title": "Biosphere Healthtech | Medical Equipment & Healthcare Solutions",
+    "description": "Pakistan's trusted medical equipment partner. Ultrasound sales & service, AMC, thermal printers, and certified installation across Peshawar."
+  },
+  "/about": {
+    "title": "About Biosphere Healthtech | Medical Equipment Company in Peshawar",
+    "description": "Founded in 2019, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan."
+  },
+  "/products": {
+    "title": "Medical Equipment Products | Biosphere Healthtech",
+    "description": "Browse medical equipment and healthcare technology products from Biosphere Healthtech, supplied and supported for clinics and hospitals in Pakistan."
+  },
+  "/services": {
+    "title": "Ultrasound Service, AMC & Repair | Biosphere Healthtech",
+    "description": "Ultrasound sales and service, AMC and preventive maintenance, thermal printers and consumables, and installation and repair in Peshawar and Khyber Pakhtunkhwa."
+  },
+  "/why-us": {
+    "title": "Why Choose Biosphere Healthtech | Healthcare Equipment Partner",
+    "description": "Why healthcare providers choose Biosphere Healthtech: trained technical specialists, responsive after-sales support and dependable medical equipment."
+  },
+  "/team": {
+    "title": "Our Team | Biosphere Healthtech",
+    "description": "Meet the team behind Biosphere Healthtech, supporting healthcare providers with medical equipment installation and technical maintenance."
+  },
+  "/gallery": {
+    "title": "Gallery | Biosphere Healthtech",
+    "description": "A look at the equipment, people and moments behind Biosphere Healthtech's healthcare partnerships in Pakistan."
+  },
+  "/news": {
+    "title": "News & Events | Biosphere Healthtech",
+    "description": "Updates, milestones and events from Biosphere Healthtech's work in healthcare technology."
+  },
+  "/careers": {
+    "title": "Careers at Biosphere Healthtech | Jobs in Healthcare Technology",
+    "description": "Explore current job openings at Biosphere Healthtech and apply to join a team supporting healthcare technology in Pakistan."
+  },
+  "/contact": {
+    "title": "Contact Biosphere Healthtech | Peshawar, Pakistan",
+    "description": "Contact Biosphere Healthtech in Peshawar by phone, WhatsApp or email for medical equipment sales, AMC, installation and technical support."
+  }
+}

@@ -35,6 +35,7 @@ export default function ProductsPage() {
         <div className="absolute inset-0 hex-pattern opacity-70" />
         <div className="container relative">
           <SectionHeader
+            headingAs="h1"
             eyebrow="Our Products"
             title={<>Healthcare solutions designed for <span className="text-gradient">better care</span></>}
             subtitle="From medical equipment to monitoring and surgical support, explore trusted medical technology for modern healthcare environments."

@@ -1,0 +1,292 @@
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const dist = path.join(root, "dist");
+const siteUrl = "https://biospherehealthtech.vercel.app";
+const xmlNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
+const staticRoutes = JSON.parse(
+  await readFile(path.join(root, "src/constants/seo-routes.json"), "utf8"),
+);
+const template = await readFile(path.join(dist, "index.html"), "utf8");
+
+function loadEnvFile(contents) {
+  const values = {};
+  for (const line of contents.split(/\r?\n/)) {
+    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*?)\s*$/);
+    if (!match || match[1].startsWith("#")) continue;
+    let value = match[2];
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values[match[1]] = value;
+  }
+  return values;
+}
+
+let fileEnv = {};
+try {
+  fileEnv = loadEnvFile(await readFile(path.join(root, ".env"), "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+
+const supabaseUrl = process.env.VITE_SUPABASE_URL || fileEnv.VITE_SUPABASE_URL;
+const supabaseKey =
+  process.env.VITE_SUPABASE_ANON_KEY || fileEnv.VITE_SUPABASE_ANON_KEY;
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
+function escapeXml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&apos;",
+    };
+    return entities[character];
+  });
+}
+
+function updateMeta(html, property, value) {
+  const escapedProperty = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tagPattern = new RegExp(
+    `<meta\\b(?=[^>]*\\b(?:name|property)=["']${escapedProperty}["'])[^>]*>`,
+    "i",
+  );
+  const tag = html.match(tagPattern)?.[0];
+  if (!tag) return html;
+  const contentPattern = /\bcontent=(["'])[\s\S]*?\1/i;
+  const updatedTag = tag.replace(
+    contentPattern,
+    `content="${escapeHtml(value)}"`,
+  );
+  return html.replace(tag, updatedTag);
+}
+
+function updateCanonical(html, url) {
+  const tagPattern = /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i;
+  const tag = html.match(tagPattern)?.[0];
+  if (!tag) return html;
+  const updatedTag = tag.replace(
+    /\bhref=(["'])[\s\S]*?\1/i,
+    `href="${escapeHtml(url)}"`,
+  );
+  return html.replace(tag, updatedTag);
+}
+
+function renderRouteHtml(route, metadata) {
+  const canonicalUrl = new URL(route, `${siteUrl}/`).href;
+  let html = template.replace(
+    /<title>[\s\S]*?<\/title>/i,
+    `<title>${escapeHtml(metadata.title)}</title>`,
+  );
+  html = updateMeta(html, "description", metadata.description);
+  html = updateMeta(html, "og:title", metadata.title);
+  html = updateMeta(html, "og:description", metadata.description);
+  html = updateMeta(html, "og:url", canonicalUrl);
+  html = updateMeta(html, "twitter:title", metadata.title);
+  html = updateMeta(html, "twitter:description", metadata.description);
+  return updateCanonical(html, canonicalUrl);
+}
+
+function cleanDescription(value) {
+  return String(value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function clipDescription(value, maxLength = 155) {
+  const text = cleanDescription(value);
+  if (text.length <= maxLength) return text;
+  const clipped = text.slice(0, maxLength);
+  const wordBoundary = clipped.lastIndexOf(" ");
+  return `${clipped.slice(0, wordBoundary > 0 ? wordBoundary : maxLength).trimEnd()}…`;
+}
+
+function dateOnly(value) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? undefined : date.toISOString().slice(0, 10);
+}
+
+function getLastCommitDate() {
+  try {
+    return (
+      dateOnly(
+        execFileSync("git", ["log", "-1", "--format=%cs"], {
+          cwd: root,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }).trim(),
+      ) || new Date().toISOString().slice(0, 10)
+    );
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function safeRouteSegment(value) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return undefined;
+  }
+  const segment = String(value).trim();
+  if (segment === "." || segment === ".." || /[/?#]/.test(segment)) {
+    return undefined;
+  }
+  return encodeURIComponent(segment);
+}
+
+async function fetchPublishedRows(table, select, filter) {
+  if (!supabaseUrl || !supabaseKey) {
+    console.warn(
+      `[generate-seo] Missing Supabase environment variables; skipping ${table}.`,
+    );
+    return [];
+  }
+
+  try {
+    const endpoint = new URL(`/rest/v1/${table}`, supabaseUrl);
+    endpoint.searchParams.set("select", select);
+    const [column, value] = filter.split("=");
+    endpoint.searchParams.set(column, value);
+
+    const response = await fetch(endpoint, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+    });
+    if (!response.ok) {
+      console.warn(
+        `[generate-seo] Supabase request for ${table} failed (${response.status}); skipping it.`,
+      );
+      return [];
+    }
+
+    const rows = await response.json();
+    if (!Array.isArray(rows)) {
+      console.warn(`[generate-seo] Invalid response for ${table}; skipping it.`);
+      return [];
+    }
+    return rows;
+  } catch (error) {
+    console.warn(
+      `[generate-seo] Could not fetch ${table}; skipping it: ${error.message}`,
+    );
+    return [];
+  }
+}
+
+const dynamicTables = [
+  {
+    table: "products",
+    select: "slug,name,short_description,description,updated_at",
+    filter: "is_published=eq.true",
+    route: (row) => {
+      const segment = safeRouteSegment(row.slug);
+      return segment ? `/products/${segment}` : undefined;
+    },
+    metadata: (row) => ({
+      title: `${row.name} | Biosphere Healthtech`,
+      description: clipDescription(row.short_description || row.description),
+    }),
+  },
+  {
+    table: "news_events",
+    select: "slug,title,excerpt,content,updated_at",
+    filter: "is_published=eq.true",
+    route: (row) => {
+      const segment = safeRouteSegment(row.slug);
+      return segment ? `/news/${segment}` : undefined;
+    },
+    metadata: (row) => ({
+      title: `${row.title} | Biosphere Healthtech`,
+      description: clipDescription(row.excerpt || row.content),
+    }),
+  },
+  {
+    table: "jobs",
+    select: "id,title,location,description,updated_at",
+    filter: "status=eq.published",
+    route: (row) => {
+      const segment = safeRouteSegment(row.id);
+      return segment ? `/careers/${segment}` : undefined;
+    },
+    metadata: (row) => ({
+      title: `${row.title} | Careers at Biosphere Healthtech`,
+      description: clipDescription(row.description),
+    }),
+  },
+];
+
+const sitemapRoutes = Object.entries(staticRoutes).map(([route, metadata]) => ({
+  route,
+  ...metadata,
+  lastmod: getLastCommitDate(),
+}));
+
+for (const config of dynamicTables) {
+  const rows = await fetchPublishedRows(config.table, config.select, config.filter);
+  for (const row of rows) {
+    const route = config.route(row);
+    if (!route || !row.title && !row.name) {
+      console.warn(`[generate-seo] Skipping invalid ${config.table} row.`);
+      continue;
+    }
+    const metadata = config.metadata(row);
+    const outputPath = path.resolve(dist, `.${route}`, "index.html");
+    if (!outputPath.startsWith(`${dist}${path.sep}`)) {
+      console.warn(`[generate-seo] Skipping unsafe route ${route}.`);
+      continue;
+    }
+    await mkdir(path.dirname(outputPath), { recursive: true });
+    await writeFile(outputPath, renderRouteHtml(route, metadata), "utf8");
+    sitemapRoutes.push({
+      route,
+      ...metadata,
+      lastmod: dateOnly(row.updated_at),
+    });
+  }
+}
+
+for (const [route, metadata] of Object.entries(staticRoutes)) {
+  if (route === "/") continue;
+  const outputPath = path.resolve(dist, `.${route}`, "index.html");
+  await mkdir(path.dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, renderRouteHtml(route, metadata), "utf8");
+}
+
+const sitemapEntries = sitemapRoutes
+  .map(({ route, lastmod }) => {
+    const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
+    return `  <url><loc>${escapeXml(new URL(route, `${siteUrl}/`).href)}</loc>${lastmodTag}</url>`;
+  })
+  .join("\n");
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="${xmlNamespace}">\n${sitemapEntries}\n</urlset>\n`;
+await writeFile(path.join(dist, "sitemap.xml"), sitemap, "utf8");
