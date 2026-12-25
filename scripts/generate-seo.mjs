@@ -77,7 +77,7 @@ function updateMeta(html, property, value) {
   const contentPattern = /\bcontent=(["'])[\s\S]*?\1/i;
   const updatedTag = tag.replace(
     contentPattern,
-    `content="${escapeHtml(value)}"`,
+    () => `content="${escapeHtml(value)}"`,
   );
   return html.replace(tag, updatedTag);
 }
@@ -88,23 +88,40 @@ function updateCanonical(html, url) {
   if (!tag) return html;
   const updatedTag = tag.replace(
     /\bhref=(["'])[\s\S]*?\1/i,
-    `href="${escapeHtml(url)}"`,
+    () => `href="${escapeHtml(url)}"`,
   );
   return html.replace(tag, updatedTag);
 }
 
-function renderRouteHtml(route, metadata) {
+function readMetaContent(html, attribute, identifier) {
+  const escapedIdentifier = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tagPattern = new RegExp(
+    `<meta\\b(?=[^>]*\\b${attribute}=["']${escapedIdentifier}["'])[^>]*>`,
+    "i",
+  );
+  const tag = html.match(tagPattern)?.[0];
+  return tag?.match(/\bcontent=(["'])([\s\S]*?)\1/i)?.[2];
+}
+
+function renderRouteHtml(route, metadata, globalSeo) {
   const canonicalUrl = new URL(route, `${siteUrl}/`).href;
   let html = template.replace(
     /<title>[\s\S]*?<\/title>/i,
-    `<title>${escapeHtml(metadata.title)}</title>`,
+    () => `<title>${escapeHtml(metadata.title)}</title>`,
   );
   html = updateMeta(html, "description", metadata.description);
   html = updateMeta(html, "og:title", metadata.title);
   html = updateMeta(html, "og:description", metadata.description);
   html = updateMeta(html, "og:url", canonicalUrl);
+  html = updateMeta(html, "og:image", globalSeo.ogImage);
   html = updateMeta(html, "twitter:title", metadata.title);
   html = updateMeta(html, "twitter:description", metadata.description);
+  html = updateMeta(html, "twitter:image", globalSeo.ogImage);
+  html = updateMeta(
+    html,
+    "google-site-verification",
+    globalSeo.googleVerification,
+  );
   html = updateCanonical(html, canonicalUrl);
 
   // Hidden H1 in the raw HTML so crawlers that do not run JavaScript see one.
@@ -212,6 +229,46 @@ async function fetchPublishedRows(table, select, filter) {
   }
 }
 
+async function fetchSeoContentRows() {
+  if (!supabaseUrl || !supabaseKey) {
+    console.warn("[generate-seo] Missing Supabase environment variables; using SEO defaults.");
+    return [];
+  }
+
+  try {
+    const endpoint = new URL("/rest/v1/site_content", supabaseUrl);
+    endpoint.searchParams.set("select", "key,value");
+    endpoint.searchParams.set("key", "like.seo.*");
+
+    const response = await fetch(endpoint, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+    });
+    if (!response.ok) {
+      console.warn(
+        `[generate-seo] Supabase request for SEO settings failed (${response.status}); using SEO defaults.`,
+      );
+      return [];
+    }
+
+    const rows = await response.json();
+    if (!Array.isArray(rows)) {
+      console.warn("[generate-seo] Invalid SEO settings response; using SEO defaults.");
+      return [];
+    }
+    return rows.filter(
+      (row) => typeof row?.key === "string" && typeof row?.value === "string",
+    );
+  } catch (error) {
+    console.warn(
+      `[generate-seo] Could not fetch SEO settings; using SEO defaults: ${error.message}`,
+    );
+    return [];
+  }
+}
+
 const dynamicTables = [
   {
     table: "products",
@@ -254,7 +311,46 @@ const dynamicTables = [
   },
 ];
 
-const sitemapRoutes = Object.entries(staticRoutes).map(([route, metadata]) => ({
+const seoRows = await fetchSeoContentRows();
+const seoValues = new Map(seoRows.map(({ key, value }) => [key, value.trim()]));
+const defaultOgImage = readMetaContent(template, "property", "og:image");
+const defaultGoogleVerification = readMetaContent(
+  template,
+  "name",
+  "google-site-verification",
+);
+if (!defaultOgImage || !defaultGoogleVerification) {
+  throw new Error("[generate-seo] Required default SEO metadata is missing from index.html.");
+}
+
+function getSeoValue(key, fallback) {
+  return seoValues.get(key) || fallback;
+}
+
+const globalSeo = {
+  ogImage: getSeoValue("seo.og_image", defaultOgImage),
+  googleVerification: getSeoValue(
+    "seo.google_verification",
+    defaultGoogleVerification,
+  ),
+};
+const resolvedStaticRoutes = Object.fromEntries(
+  Object.entries(staticRoutes).map(([route, metadata]) => {
+    const pageKey = route === "/" ? "home" : route.slice(1);
+    return [
+      route,
+      {
+        title: getSeoValue(`seo.${pageKey}.title`, metadata.title),
+        description: getSeoValue(
+          `seo.${pageKey}.description`,
+          metadata.description,
+        ),
+      },
+    ];
+  }),
+);
+
+const sitemapRoutes = Object.entries(resolvedStaticRoutes).map(([route, metadata]) => ({
   route,
   ...metadata,
   lastmod: getLastCommitDate(),
@@ -275,7 +371,11 @@ for (const config of dynamicTables) {
       continue;
     }
     await mkdir(path.dirname(outputPath), { recursive: true });
-    await writeFile(outputPath, renderRouteHtml(route, metadata), "utf8");
+    await writeFile(
+      outputPath,
+      renderRouteHtml(route, metadata, globalSeo),
+      "utf8",
+    );
     sitemapRoutes.push({
       route,
       ...metadata,
@@ -284,11 +384,10 @@ for (const config of dynamicTables) {
   }
 }
 
-for (const [route, metadata] of Object.entries(staticRoutes)) {
-  if (route === "/") continue;
+for (const [route, metadata] of Object.entries(resolvedStaticRoutes)) {
   const outputPath = path.resolve(dist, `.${route}`, "index.html");
   await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, renderRouteHtml(route, metadata), "utf8");
+  await writeFile(outputPath, renderRouteHtml(route, metadata, globalSeo), "utf8");
 }
 
 const sitemapEntries = sitemapRoutes

@@ -1,0 +1,25 @@
+insert into public.site_content (key, value)
+values
+  ('seo.home.title', 'Biosphere Healthtech | Medical Equipment & Healthcare Solutions'),
+  ('seo.home.description', 'Pakistan''s trusted medical equipment partner. Ultrasound sales & service, AMC, thermal printers, and certified installation across Peshawar.'),
+  ('seo.about.title', 'About Biosphere Healthtech | Medical Equipment Company in Peshawar'),
+  ('seo.about.description', 'Founded in 2019, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan.'),
+  ('seo.products.title', 'Medical Equipment Products | Biosphere Healthtech'),
+  ('seo.products.description', 'Browse medical equipment and healthcare technology products from Biosphere Healthtech, supplied and supported for clinics and hospitals in Pakistan.'),
+  ('seo.services.title', 'Ultrasound Service, AMC & Repair | Biosphere Healthtech'),
+  ('seo.services.description', 'Ultrasound sales and service, AMC and preventive maintenance, thermal printers and consumables, and installation and repair in Peshawar and Khyber Pakhtunkhwa.'),
+  ('seo.why-us.title', 'Why Choose Biosphere Healthtech | Healthcare Equipment Partner'),
+  ('seo.why-us.description', 'Why healthcare providers choose Biosphere Healthtech: trained technical specialists, responsive after-sales support and dependable medical equipment.'),
+  ('seo.team.title', 'Our Team | Biosphere Healthtech'),
+  ('seo.team.description', 'Meet the team behind Biosphere Healthtech, supporting healthcare providers with medical equipment installation and technical maintenance.'),
+  ('seo.gallery.title', 'Gallery | Biosphere Healthtech'),
+  ('seo.gallery.description', 'A look at the equipment, people and moments behind Biosphere Healthtech''s healthcare partnerships in Pakistan.'),
+  ('seo.news.title', 'News & Events | Biosphere Healthtech'),
+  ('seo.news.description', 'Updates, milestones and events from Biosphere Healthtech''s work in healthcare technology.'),
+  ('seo.careers.title', 'Careers at Biosphere Healthtech | Jobs in Healthcare Technology'),
+  ('seo.careers.description', 'Explore current job openings at Biosphere Healthtech and apply to join a team supporting healthcare technology in Pakistan.'),
+  ('seo.contact.title', 'Contact Biosphere Healthtech | Peshawar, Pakistan'),
+  ('seo.contact.description', 'Contact Biosphere Healthtech in Peshawar by phone, WhatsApp or email for medical equipment sales, AMC, installation and technical support.'),
+  ('seo.og_image', 'https://biospherehealthtech.vercel.app/logo.jpg'),
+  ('seo.google_verification', 'cD5FSPLKmzvEdLOa2n6Qg0gGYhFYjdzONdAgK7yLcBU')
+on conflict (key) do nothing;

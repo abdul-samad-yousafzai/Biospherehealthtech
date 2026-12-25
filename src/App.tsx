@@ -16,7 +16,6 @@ import { ProtectedAdminRoute } from "@/components/auth/ProtectedAdminRoute";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
-import AdminPlaceholderPage from "./pages/admin/AdminPlaceholderPage";
 import AdminJobsPage from "./pages/admin/AdminJobsPage";
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
 import AdminGalleryPage from "./pages/admin/AdminGalleryPage";
@@ -34,6 +33,7 @@ import AdminProductsPage from "./pages/admin/AdminProductsPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import AdminSiteContentPage from "./pages/admin/AdminSiteContentPage";
 import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 
 const queryClient = new QueryClient();
 
@@ -56,7 +56,7 @@ const router = createBrowserRouter([
           { path: "news", element: <AdminNewsPage /> },
           { path: "news-events", element: <AdminNewsPage /> },
           { path: "site-content", element: <AdminSiteContentPage /> },
-          { path: "settings", element: <AdminPlaceholderPage /> },
+          { path: "settings", element: <AdminSettingsPage /> },
         ],
       },
     ],
