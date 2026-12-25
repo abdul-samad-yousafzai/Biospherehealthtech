@@ -63,6 +63,12 @@ export const HERO = {
 };
 
 export const ABOUT = {
+  eyebrow: "About Us",
+  titlePrefix: "About",
+  titleBrand: "Biosphere Healthtech",
+  missionHeading: "Our Mission",
+  visionHeading: "Our Vision",
+
   intro:
     "Founded in 2019, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.",
 
@@ -93,6 +99,17 @@ export const ABOUT = {
     },
   ],
 };
+
+export const SITE_CONTENT_DEFAULTS = {
+  "about.intro": ABOUT.intro,
+  "about.mission": ABOUT.mission,
+  "about.vision": ABOUT.vision,
+  "about.eyebrow": ABOUT.eyebrow,
+  "about.titlePrefix": ABOUT.titlePrefix,
+  "about.titleBrand": ABOUT.titleBrand,
+  "about.missionHeading": ABOUT.missionHeading,
+  "about.visionHeading": ABOUT.visionHeading,
+} as const;
 
 export const SERVICES = [
   {

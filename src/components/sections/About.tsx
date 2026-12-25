@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import { Target, Eye, Trophy, Smile, Settings } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
-import { ABOUT } from "@/constants/data";
+import { ABOUT, SITE_CONTENT_DEFAULTS } from "@/constants/data";
 import { fadeUp, stagger } from "@/lib/motion";
+import { getSiteContent, type SiteContent } from "@/lib/siteContent";
 
 const STAT_ICONS: Record<string, React.ReactNode> = {
   trophy: <Trophy className="h-6 w-6" />,
@@ -12,12 +14,29 @@ const STAT_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function About() {
+  const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
+
+  useEffect(() => {
+    let active = true;
+    void getSiteContent().then((content) => {
+      if (active) setSiteContent(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="about" className="relative bg-neutral-50 py-24 md:py-32">
       <div className="container">
         <SectionHeader
-          eyebrow="About Us"
-          title={<>About <span className="text-gradient">Biosphere Healthtech</span></>}
+          eyebrow={<span className="whitespace-pre-line">{siteContent["about.eyebrow"]}</span>}
+          title={
+            <>
+              <span className="whitespace-pre-line">{siteContent["about.titlePrefix"]}</span>{" "}
+              <span className="text-gradient whitespace-pre-line">{siteContent["about.titleBrand"]}</span>
+            </>
+          }
         />
 
         <motion.div
@@ -29,7 +48,7 @@ export function About() {
         >
           {/* Left */}
           <motion.div variants={fadeUp} className="space-y-6">
-            <p className="text-lg text-neutral-700 leading-relaxed">{ABOUT.intro}</p>
+            <p className="whitespace-pre-line text-lg text-neutral-700 leading-relaxed">{siteContent["about.intro"]}</p>
 
             <div className="rounded-3xl p-[1.5px] bg-gradient-to-br from-primary/40 to-transparent">
               <div className="rounded-[calc(1.5rem-1px)] bg-white p-6 md:p-7 shadow-soft">
@@ -38,8 +57,8 @@ export function About() {
                     <Target className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-syne font-bold text-xl text-neutral-900 mb-1">Our Mission</h3>
-                    <p className="text-neutral-500 leading-relaxed">{ABOUT.mission}</p>
+                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{siteContent["about.missionHeading"]}</h3>
+                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{siteContent["about.mission"]}</p>
                   </div>
                 </div>
               </div>
@@ -52,8 +71,8 @@ export function About() {
                     <Eye className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-syne font-bold text-xl text-neutral-900 mb-1">Our Vision</h3>
-                    <p className="text-neutral-500 leading-relaxed">{ABOUT.vision}</p>
+                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{siteContent["about.visionHeading"]}</h3>
+                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{siteContent["about.vision"]}</p>
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { getPublicImageUrl, validateImage } from "@/lib/gallery";
+import { getActiveProductCategories } from "@/lib/productCategories";
 
 export const PRODUCTS_BUCKET = "product-images";
 
@@ -28,6 +29,14 @@ export type Product = {
 
 export type ProductInput = Omit<Product, "id" | "created_at" | "updated_at">;
 
+export function selectFeaturedProducts(products: Product[]) {
+  const published = products.filter((product) => product.is_published);
+  const featured = published.filter((product) => product.is_featured);
+  return (featured.length > 0 ? featured : published).sort(
+    (first, second) => first.display_order - second.display_order,
+  );
+}
+
 export function createProductSlug(value: string) {
   return value
     .toLowerCase()
@@ -54,7 +63,12 @@ export async function getProducts(publicOnly = false) {
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
 
-  if (publicOnly) query = query.eq("is_published", true);
+  if (publicOnly) {
+    const activeCategories = await getActiveProductCategories();
+    const activeSlugs = activeCategories.map((category) => category.slug);
+    if (activeSlugs.length === 0) return [];
+    query = query.eq("is_published", true).in("category", activeSlugs);
+  }
 
   const result = await query;
   if (result.error) throw result.error;
@@ -62,7 +76,17 @@ export async function getProducts(publicOnly = false) {
 }
 
 export async function getPublicProductBySlug(slug: string) {
-  const result = await supabase.from("products").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
+  const activeCategories = await getActiveProductCategories();
+  const activeSlugs = activeCategories.map((category) => category.slug);
+  if (activeSlugs.length === 0) return null;
+
+  const result = await supabase
+    .from("products")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .in("category", activeSlugs)
+    .maybeSingle();
   if (result.error) throw result.error;
   return result.data as Product | null;
 }

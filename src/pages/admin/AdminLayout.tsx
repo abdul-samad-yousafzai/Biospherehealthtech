@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarChart3, BriefcaseBusiness, CalendarDays, Images, LogOut, Menu, Package, Settings, ShieldCheck, Users, X } from "lucide-react";
+import { BarChart3, BriefcaseBusiness, CalendarDays, FileText, Images, LogOut, Menu, Package, Settings, ShieldCheck, Tags, Users, X } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,10 +8,12 @@ const NAV_ITEMS = [
   { label: "Dashboard", to: "/admin", icon: BarChart3, end: true },
   { label: "Jobs", to: "/admin/jobs", icon: BriefcaseBusiness },
   { label: "Products", to: "/admin/products", icon: Package },
+  { label: "Categories", to: "/admin/categories", icon: Tags },
   { label: "Applications", to: "/admin/applications", icon: Users },
   { label: "Gallery", to: "/admin/gallery", icon: Images },
   { label: "Team", to: "/admin/team", icon: Users },
   { label: "News & Events", to: "/admin/news", icon: CalendarDays },
+  { label: "Site Content", to: "/admin/site-content", icon: FileText },
   { label: "Settings", to: "/admin/settings", icon: Settings },
 ];
 

@@ -3,23 +3,28 @@ import { ArrowRight, PackageSearch } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getProducts, productCategoryLabel, productImageUrl, type Product } from "@/lib/products";
+import { getActiveProductCategories, type ProductCategoryRecord } from "@/lib/productCategories";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategoryRecord[]>([]);
   const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getProducts(true)
-      .then(setProducts)
+    Promise.all([getProducts(true), getActiveProductCategories()])
+      .then(([publishedProducts, activeCategories]) => {
+        setProducts(publishedProducts);
+        setCategories(activeCategories);
+      })
       .catch(() => setError("Unable to load our products at the moment."))
       .finally(() => setLoading(false));
   }, []);
 
-  const categories = useMemo(
-    () => ["all", ...Array.from(new Set(products.map((product) => product.category).filter(Boolean) as string[]))],
-    [products],
+  const categoryOptions = useMemo(
+    () => ["all", ...categories.map((category) => category.slug)],
+    [categories],
   );
 
   const visibleProducts = useMemo(
@@ -45,9 +50,9 @@ export default function ProductsPage() {
 
       <section className="bg-white py-20 md:py-28">
         <div className="container">
-          {categories.length > 1 && (
+          {categoryOptions.length > 1 && (
             <div className="mb-8 flex flex-wrap justify-center gap-2">
-              {categories.map((value) => (
+              {categoryOptions.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -68,8 +73,8 @@ export default function ProductsPage() {
           {!loading && !error && visibleProducts.length === 0 && (
             <div className="rounded-3xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-16 text-center">
               <PackageSearch className="mx-auto h-8 w-8 text-neutral-300" />
-              <h2 className="mt-4 font-syne text-2xl font-bold text-neutral-900">No products published yet</h2>
-              <p className="mt-2 text-sm text-neutral-500">Check back soon for new healthcare equipment and solutions.</p>
+              <h2 className="mt-4 font-syne text-2xl font-bold text-neutral-900">No products are currently available</h2>
+              <p className="mt-2 text-sm text-neutral-500">Please check back later.</p>
             </div>
           )}
 

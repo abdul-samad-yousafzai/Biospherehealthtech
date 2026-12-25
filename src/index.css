@@ -130,4 +130,38 @@
   .underline-slide {
     @apply relative after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-full after:origin-right after:scale-x-0 after:bg-gradient-brand after:transition-transform after:duration-300 hover:after:origin-left hover:after:scale-x-100;
   }
+  .featured-products-track {
+    display: grid;
+    grid-auto-columns: calc((100% - 4.5rem) / 4);
+    grid-auto-flow: column;
+    gap: 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 0.25rem;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .featured-products-track::-webkit-scrollbar {
+    display: none;
+  }
+  .featured-products-track > * {
+    scroll-snap-align: start;
+  }
+  @media (max-width: 1023px) {
+    .featured-products-track {
+      grid-auto-columns: calc((100% - 1.5rem) / 2);
+    }
+  }
+  @media (max-width: 767px) {
+    .featured-products-track {
+      grid-auto-columns: 88%;
+      gap: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .featured-products-track {
+      scroll-behavior: auto;
+    }
+  }
 }

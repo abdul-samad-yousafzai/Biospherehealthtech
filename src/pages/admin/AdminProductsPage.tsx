@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { deleteProduct, getProducts, productCategoryLabel, productImageUrl, saveProduct, type Product, type ProductInput } from "@/lib/products";
+import { getProductCategories, type ProductCategoryRecord } from "@/lib/productCategories";
 import { validateImage } from "@/lib/gallery";
 
 const schema = z.object({
@@ -27,7 +28,7 @@ const defaults: Values = {
   slug: "",
   short_description: "",
   description: "",
-  category: "diagnostic-imaging",
+  category: "",
   price: "",
   display_order: 0,
   is_featured: false,
@@ -39,6 +40,7 @@ const sizeLabel = (bytes: number) => (bytes < 1024 * 1024 ? `${(bytes / 1024).to
 
 export default function AdminProductsPage() {
   const [items, setItems] = useState<Product[]>([]);
+  const [productCategories, setProductCategories] = useState<ProductCategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -54,9 +56,11 @@ export default function AdminProductsPage() {
     setLoading(true);
     setError(null);
     try {
-      setItems(await getProducts());
+      const [products, categories] = await Promise.all([getProducts(), getProductCategories()]);
+      setItems(products);
+      setProductCategories(categories);
     } catch {
-      setError("Unable to load products.");
+      setError("Unable to load products and categories.");
     } finally {
       setLoading(false);
     }
@@ -82,12 +86,12 @@ export default function AdminProductsPage() {
       slug: item.slug,
       short_description: item.short_description || "",
       description: item.description || "",
-      category: item.category || "diagnostic-imaging",
+      category: item.category || productCategories[0]?.slug || "",
       price: item.price || "",
       display_order: item.display_order,
       is_featured: item.is_featured,
       is_published: item.is_published,
-    } : defaults);
+    } : { ...defaults, category: productCategories[0]?.slug || "" });
     setOpen(true);
   }
 
@@ -108,7 +112,7 @@ export default function AdminProductsPage() {
       ...values,
       short_description: values.short_description || null,
       description: values.description || null,
-      category: values.category || "diagnostic-imaging",
+      category: values.category,
       price: values.price || null,
       image_path: editing?.image_path || null,
       is_featured: values.is_featured,
@@ -220,11 +224,15 @@ export default function AdminProductsPage() {
               <Field label="Slug" error={errors.slug?.message}><input {...register("slug")} className={inputClass} /></Field>
               <Field label="Category" error={errors.category?.message}>
                 <select {...register("category")} className={inputClass}>
-                  <option value="diagnostic-imaging">Diagnostic Imaging</option>
-                  <option value="patient-monitoring">Patient Monitoring</option>
-                  <option value="surgical-equipment">Surgical Equipment</option>
-                  <option value="laboratory">Laboratory</option>
-                  <option value="support-services">Support Services</option>
+                  <option value="">Select a category</option>
+                  {editing && !productCategories.some((category) => category.slug === editing.category) && (
+                    <option value={editing.category}>{productCategoryLabel(editing.category)} (Unavailable)</option>
+                  )}
+                  {productCategories.map((category) => (
+                    <option key={category.id} value={category.slug}>
+                      {category.name}{category.is_active ? "" : " (Inactive)"}
+                    </option>
+                  ))}
                 </select>
               </Field>
               <Field label="Price" error={errors.price?.message}><input {...register("price")} className={inputClass} placeholder="PKR 250,000" /></Field>

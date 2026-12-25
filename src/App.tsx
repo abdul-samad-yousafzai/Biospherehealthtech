@@ -31,6 +31,9 @@ import NewsDetailPage from "./pages/NewsDetailPage";
 import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import AdminSiteContentPage from "./pages/admin/AdminSiteContentPage";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
 
 const queryClient = new QueryClient();
 
@@ -46,11 +49,13 @@ const router = createBrowserRouter([
           { index: true, element: <AdminDashboardPage /> },
           { path: "jobs", element: <AdminJobsPage /> },
           { path: "products", element: <AdminProductsPage /> },
+          { path: "categories", element: <AdminCategoriesPage /> },
           { path: "applications", element: <AdminApplicationsPage /> },
           { path: "gallery", element: <AdminGalleryPage /> },
           { path: "team", element: <AdminTeamPage /> },
           { path: "news", element: <AdminNewsPage /> },
           { path: "news-events", element: <AdminNewsPage /> },
+          { path: "site-content", element: <AdminSiteContentPage /> },
           { path: "settings", element: <AdminPlaceholderPage /> },
         ],
       },
@@ -68,6 +73,7 @@ const router = createBrowserRouter([
       { path: "/gallery", element: <GalleryPage /> },
       { path: "/products", element: <ProductsPage /> },
       { path: "/products/:slug", element: <ProductDetailPage /> },
+      { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
       { path: "/news", element: <NewsPage /> },
       { path: "/news/:slug", element: <NewsDetailPage /> },
       { path: "/careers", element: <CareersPage /> },

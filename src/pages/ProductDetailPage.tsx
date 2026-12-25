@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getPublicProductBySlug, productCategoryLabel, productImageUrl, type Product } from "@/lib/products";
+import NotFound from "@/pages/NotFound";
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -21,6 +22,8 @@ export default function ProductDetailPage() {
   if (loading) {
     return <div className="min-h-screen bg-neutral-50 px-6 pb-20 pt-36 text-center text-sm text-neutral-500">Loading product...</div>;
   }
+
+  if (!error && !product) return <NotFound />;
 
   if (error || !product) {
     return (
