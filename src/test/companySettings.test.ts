@@ -7,7 +7,11 @@ import {
   companyContactSchema,
   mergeCompanyContactRows,
 } from "@/lib/siteContent";
-import { parseSocialLinkRows, socialLinkSchema } from "@/lib/socialLinks";
+import {
+  buildSocialLinkPayload,
+  parseSocialLinkRows,
+  socialLinkSchema,
+} from "@/lib/socialLinks";
 
 describe("company settings", () => {
   it("falls back to COMPANY values for empty and blank contact rows", () => {
@@ -67,5 +71,43 @@ describe("company settings", () => {
         },
       ]),
     ).toHaveLength(1);
+  });
+
+  it("builds insert payloads without ids and update payloads with existing ids", () => {
+    const link = {
+      platform: "linkedin" as const,
+      label: "Biosphere Healthtech",
+      url: "https://www.linkedin.com/company/biosphere-healthtech/",
+      is_active: true,
+      display_order: 0,
+    };
+    const newPayload = buildSocialLinkPayload(link);
+    expect(newPayload).not.toHaveProperty("id");
+    expect(Object.prototype.hasOwnProperty.call(newPayload.payload, "id")).toBe(false);
+
+    const existingPayload = buildSocialLinkPayload({ ...link, id: "existing-id" });
+    expect(existingPayload.id).toBe("existing-id");
+    expect(Object.prototype.hasOwnProperty.call(existingPayload.payload, "id")).toBe(false);
+  });
+
+  it("rejects invalid labels and URLs", () => {
+    expect(
+      socialLinkSchema.safeParse({
+        platform: "linkedin",
+        label: "A",
+        url: "https://example.com",
+        is_active: true,
+        display_order: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      socialLinkSchema.safeParse({
+        platform: "linkedin",
+        label: "Valid label",
+        url: "http://example.com",
+        is_active: true,
+        display_order: 0,
+      }).success,
+    ).toBe(false);
   });
 });

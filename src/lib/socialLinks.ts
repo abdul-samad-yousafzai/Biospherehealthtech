@@ -35,6 +35,31 @@ export const socialLinksSchema = z.array(socialLinkSchema);
 export type SocialLinkInput = z.infer<typeof socialLinkSchema>;
 export type SocialLinkRecord = SocialLinkInput & { id: string };
 export type SocialLinkSaveInput = SocialLinkInput & { id?: string };
+export type SocialLinkPayload = SocialLinkInput;
+
+export function buildSocialLinkPayload(link: SocialLinkSaveInput): {
+  id?: string;
+  payload: SocialLinkPayload;
+} {
+  const { id, ...values } = link;
+  return id
+    ? { id, payload: socialLinkSchema.parse(values) }
+    : { payload: socialLinkSchema.parse(values) };
+}
+
+export function formatSupabaseError(error: unknown, fallback: string): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    "message" in error
+  ) {
+    const code = String((error as { code?: unknown }).code ?? "");
+    const message = String((error as { message?: unknown }).message ?? "");
+    return code && message ? `${code}: ${message}` : message || code || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 export function isSocialPlatform(value: string): value is SocialPlatform {
   return SOCIAL_PLATFORMS.some((platform) => platform === value);
@@ -76,17 +101,32 @@ export async function getSocialLinks(includeInactive = false): Promise<SocialLin
 export async function saveSocialLinks(links: SocialLinkSaveInput[]): Promise<SocialLinkRecord[]> {
   if (links.length === 0) return [];
 
-  const result = await supabase
-    .from("social_links")
-    .upsert(links, { onConflict: "id" })
-    .select("id, platform, label, url, is_active, display_order")
-    .order("display_order", { ascending: true });
-
-  if (result.error) throw result.error;
-
-  const saved = parseSocialLinkRows(result.data);
-  if (saved.length !== links.length) {
-    throw new Error("One or more saved social accounts could not be loaded.");
+  const saved: SocialLinkRecord[] = [];
+  for (const link of links) {
+    const { id, payload } = buildSocialLinkPayload(link);
+    if (id) {
+      const result = await supabase
+        .from("social_links")
+        .update(payload)
+        .eq("id", id)
+        .select("id, platform, label, url, is_active, display_order")
+        .maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("Social account not found or permission denied.");
+      const parsed = parseSocialLinkRows([result.data]);
+      if (parsed.length !== 1) throw new Error("Saved social account could not be loaded.");
+      saved.push(parsed[0]);
+    } else {
+      const result = await supabase
+        .from("social_links")
+        .insert(payload)
+        .select("id, platform, label, url, is_active, display_order")
+        .single();
+      if (result.error) throw result.error;
+      const parsed = parseSocialLinkRows([result.data]);
+      if (parsed.length !== 1) throw new Error("Saved social account could not be loaded.");
+      saved.push(parsed[0]);
+    }
   }
   return saved;
 }
@@ -95,9 +135,6 @@ export async function deleteSocialLink(id: string): Promise<void> {
   const result = await supabase
     .from("social_links")
     .delete()
-    .eq("id", id)
-    .select("id")
-    .maybeSingle();
+    .eq("id", id);
   if (result.error) throw result.error;
-  if (!result.data) throw new Error("Social account not found or permission denied.");
 }

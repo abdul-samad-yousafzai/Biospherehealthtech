@@ -13,6 +13,7 @@ import {
 } from "@/lib/siteContent";
 import {
   deleteSocialLink,
+  formatSupabaseError,
   getSocialLinks,
   isSocialPlatform,
   saveSocialLinks,
@@ -219,7 +220,7 @@ export default function AdminSettingsPage() {
       setSocialErrors({});
       setSaveMessage("Social accounts saved. Changes appear on the site within a few minutes.");
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save social accounts.");
+      setSaveError(formatSupabaseError(error, "Unable to save social accounts."));
     } finally {
       setSavingSocialLinks(false);
     }
@@ -253,7 +254,7 @@ export default function AdminSettingsPage() {
       try {
         await deleteSocialLink(link.id);
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : "Unable to delete social account.");
+        setSaveError(formatSupabaseError(error, "Unable to delete social account."));
         setDeletingSocialId(null);
         return;
       }
