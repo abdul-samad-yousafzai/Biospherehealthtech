@@ -28,8 +28,8 @@ const STAT_ICONS: Record<SiteStatIcon, React.ReactNode> = {
 
 export function AboutStatValue({ stat }: { stat: DisplayStat }) {
   return stat.kind === "text" ? (
-    <div className="flex h-12 items-center md:h-[3.75rem]">
-      <span className="line-clamp-2 text-base font-semibold leading-snug text-neutral-900">
+    <div className="flex min-h-12 items-center md:min-h-[3.75rem]">
+      <span className="line-clamp-2 text-xl font-bold leading-tight text-neutral-900 md:text-2xl">
         {stat.text_value ?? ""}
       </span>
     </div>
@@ -40,13 +40,25 @@ export function AboutStatValue({ stat }: { stat: DisplayStat }) {
   );
 }
 
-export function AboutStatLabel({ label }: { label: string }) {
+export function AboutStatLabel({
+  label,
+  kind,
+}: {
+  label: string;
+  kind: DisplayStat["kind"];
+}) {
   const trimmedLabel = label.trim();
-  return trimmedLabel ? (
+  if (!trimmedLabel) return null;
+
+  return kind === "text" ? (
+    <div className="mt-1 line-clamp-2 text-sm leading-snug text-neutral-500">
+      {trimmedLabel}
+    </div>
+  ) : (
     <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
       {trimmedLabel}
     </div>
-  ) : null;
+  );
 }
 
 export function About() {
@@ -178,7 +190,7 @@ export function About() {
                         </div>
                         <div className={s.kind === "text" ? "min-w-0" : undefined}>
                           <AboutStatValue stat={s} />
-                          <AboutStatLabel label={s.label} />
+                          <AboutStatLabel label={s.label} kind={s.kind} />
                         </div>
                       </div>
                     </motion.div>

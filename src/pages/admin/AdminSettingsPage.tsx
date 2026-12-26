@@ -944,7 +944,7 @@ export default function AdminSettingsPage() {
                                   htmlFor={`${rowKey}-text-value`}
                                   className="mb-2 block text-sm font-semibold text-neutral-800"
                                 >
-                                  Text
+                                  Heading
                                 </label>
                                 <input
                                   id={`${rowKey}-text-value`}
@@ -977,7 +977,7 @@ export default function AdminSettingsPage() {
                                 htmlFor={`${rowKey}-label`}
                                 className="mb-2 block text-sm font-semibold text-neutral-800"
                               >
-                                Label
+                                {stat.kind === "text" ? "Subline (optional)" : "Label"}
                               </label>
                               <input
                                 id={`${rowKey}-label`}
@@ -989,9 +989,15 @@ export default function AdminSettingsPage() {
                                 aria-invalid={Boolean(errors.label)}
                                 className={inputClass}
                               />
-                              <p className="mt-1 text-xs text-neutral-500">
-                                Optional. Shown under the number. Keep it short.
-                              </p>
+                              {stat.kind === "text" ? (
+                                <p className="mt-1 text-xs text-neutral-500">
+                                  {stat.label.length}/40
+                                </p>
+                              ) : (
+                                <p className="mt-1 text-xs text-neutral-500">
+                                  Optional. Shown under the number. Keep it short.
+                                </p>
+                              )}
                               {errors.label && (
                                 <p className="mt-1 text-xs text-destructive">{errors.label}</p>
                               )}

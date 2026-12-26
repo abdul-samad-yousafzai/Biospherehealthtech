@@ -50,7 +50,7 @@ describe("text-only site stats", () => {
     if (parsed.success) expect(parsed.data.text_value).toBeNull();
   });
 
-  it("rejects text rows longer than 40 characters", () => {
+  it("rejects headings longer than 40 characters", () => {
     expect(
       siteStatSchema.safeParse({
         ...baseStat,
@@ -60,7 +60,7 @@ describe("text-only site stats", () => {
     ).toBe(false);
   });
 
-  it("renders a text stat value without the animated counter", () => {
+  it("renders the bold heading before a normal-case subline", () => {
     const stat: SiteStatInput = {
       kind: "text",
       text_value: "Open 24/7",
@@ -72,10 +72,21 @@ describe("text-only site stats", () => {
       is_active: true,
       display_order: 0,
     };
-    const markup = renderToStaticMarkup(<AboutStatValue stat={stat} />);
+    const markup = renderToStaticMarkup(
+      <>
+        <AboutStatValue stat={stat} />
+        <AboutStatLabel label="Available around the clock" kind="text" />
+      </>,
+    );
 
     expect(markup).toContain("Open 24/7");
-    expect(markup).toContain("line-clamp-2 text-base font-semibold leading-snug");
+    expect(markup).toContain("line-clamp-2 text-xl font-bold leading-tight");
+    expect(markup).toContain("md:text-2xl");
+    expect(markup).toContain("line-clamp-2 text-sm leading-snug");
+    expect(markup).not.toContain("uppercase");
+    expect(markup.indexOf("Open 24/7")).toBeLessThan(
+      markup.indexOf("Available around the clock"),
+    );
     expect(markup).not.toContain("data-animated-counter");
   });
 
@@ -106,7 +117,24 @@ describe("text-only site stats", () => {
   });
 
   it("does not render a label element when the label is empty or whitespace", () => {
-    expect(renderToStaticMarkup(<AboutStatLabel label="" />)).toBe("");
-    expect(renderToStaticMarkup(<AboutStatLabel label="   " />)).toBe("");
+    const stat: SiteStatInput = {
+      kind: "text",
+      text_value: "Open 24/7",
+      source: "manual",
+      value: 0,
+      suffix: "+",
+      label: "",
+      icon: "box",
+      is_active: true,
+      display_order: 0,
+    };
+    const markup = renderToStaticMarkup(
+      <>
+        <AboutStatValue stat={stat} />
+        <AboutStatLabel label="   " kind="text" />
+      </>,
+    );
+    expect(markup).toContain("Open 24/7");
+    expect(markup).not.toContain("text-sm leading-snug");
   });
 });
