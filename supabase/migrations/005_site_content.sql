@@ -49,7 +49,7 @@ create policy "Admins can delete site content"
 
 insert into public.site_content (key, value)
 values
-  ('about.intro', 'Founded in 2019, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.'),
+  ('about.intro', 'Founded in {foundedYear}, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.'),
   ('about.mission', 'To provide reliable medical equipment and innovative healthcare technology solutions while continuously improving healthcare services and accessibility.'),
   ('about.vision', 'To become a trusted name in the healthcare technology industry and expand into medical equipment manufacturing in the future through innovation, quality, and excellence.'),
   ('about.eyebrow', 'About Us'),

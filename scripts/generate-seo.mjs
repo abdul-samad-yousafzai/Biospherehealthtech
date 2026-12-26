@@ -11,6 +11,15 @@ const staticRoutes = JSON.parse(
   await readFile(path.join(root, "src/constants/seo-routes.json"), "utf8"),
 );
 const template = await readFile(path.join(dist, "index.html"), "utf8");
+const companyDataSource = await readFile(
+  path.join(root, "src/constants/data.ts"),
+  "utf8",
+);
+const fallbackYearMatch = companyDataSource.match(/foundedYear:\s*(\d+)/);
+const fallbackFoundedYear = Number(fallbackYearMatch?.[1]);
+if (!fallbackYearMatch || !Number.isInteger(fallbackFoundedYear)) {
+  throw new Error("[generate-seo] COMPANY.foundedYear fallback is missing or invalid.");
+}
 
 function loadEnvFile(contents) {
   const values = {};
@@ -103,19 +112,74 @@ function readMetaContent(html, attribute, identifier) {
   return tag?.match(/\bcontent=(["'])([\s\S]*?)\1/i)?.[2];
 }
 
-function renderRouteHtml(route, metadata, globalSeo) {
+function applyFoundedYear(text, foundedYear) {
+  return String(text).replace(/\{foundedYear\}/g, String(foundedYear));
+}
+
+function validFoundedYear(value) {
+  const year = Number(value);
+  const currentYear = Number(
+    new Intl.DateTimeFormat("en", {
+      timeZone: "Asia/Karachi",
+      year: "numeric",
+    }).format(new Date()),
+  );
+  return Number.isInteger(year) && year >= 1900 && year <= currentYear
+    ? year
+    : fallbackFoundedYear;
+}
+
+async function fetchFoundedYear() {
+  if (!supabaseUrl || !supabaseKey) {
+    console.warn("[generate-seo] Missing Supabase environment variables; using COMPANY.foundedYear.");
+    return fallbackFoundedYear;
+  }
+
+  try {
+    const endpoint = new URL("/rest/v1/site_content", supabaseUrl);
+    endpoint.searchParams.set("select", "value");
+    endpoint.searchParams.set("key", "eq.company.founded_year");
+    const response = await fetch(endpoint, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+    });
+    if (!response.ok) {
+      console.warn(
+        `[generate-seo] Supabase request for founded year failed (${response.status}); using COMPANY.foundedYear.`,
+      );
+      return fallbackFoundedYear;
+    }
+    const rows = await response.json();
+    if (!Array.isArray(rows)) {
+      console.warn("[generate-seo] Invalid founded year response; using COMPANY.foundedYear.");
+      return fallbackFoundedYear;
+    }
+    return validFoundedYear(rows[0]?.value);
+  } catch (error) {
+    console.warn(
+      `[generate-seo] Could not fetch founded year; using COMPANY.foundedYear: ${error.message}`,
+    );
+    return fallbackFoundedYear;
+  }
+}
+
+function renderRouteHtml(route, metadata, globalSeo, foundedYear) {
   const canonicalUrl = new URL(route, `${siteUrl}/`).href;
   let html = template.replace(
     /<title>[\s\S]*?<\/title>/i,
-    () => `<title>${escapeHtml(metadata.title)}</title>`,
+    () => `<title>${escapeHtml(applyFoundedYear(metadata.title, foundedYear))}</title>`,
   );
-  html = updateMeta(html, "description", metadata.description);
-  html = updateMeta(html, "og:title", metadata.title);
-  html = updateMeta(html, "og:description", metadata.description);
+  const title = applyFoundedYear(metadata.title, foundedYear);
+  const description = applyFoundedYear(metadata.description, foundedYear);
+  html = updateMeta(html, "description", description);
+  html = updateMeta(html, "og:title", title);
+  html = updateMeta(html, "og:description", description);
   html = updateMeta(html, "og:url", canonicalUrl);
   html = updateMeta(html, "og:image", globalSeo.ogImage);
-  html = updateMeta(html, "twitter:title", metadata.title);
-  html = updateMeta(html, "twitter:description", metadata.description);
+  html = updateMeta(html, "twitter:title", title);
+  html = updateMeta(html, "twitter:description", description);
   html = updateMeta(html, "twitter:image", globalSeo.ogImage);
   html = updateMeta(
     html,
@@ -125,12 +189,16 @@ function renderRouteHtml(route, metadata, globalSeo) {
   html = updateCanonical(html, canonicalUrl);
 
   // Hidden H1 in the raw HTML so crawlers that do not run JavaScript see one.
-  const h1Text = metadata.title.split(" | ")[0];
+  const h1Text = title.split(" | ")[0];
   html = html.replace(
     /<div id="root">[\s\S]*?<\/div>/,
     () =>
       `<div id="root"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">${escapeHtml(h1Text)}</h1></div>`,
   );
+  html = applyFoundedYear(html, foundedYear);
+  if (html.includes("{foundedYear}")) {
+    throw new Error(`[generate-seo] Unresolved {foundedYear} token for route ${route}.`);
+  }
   return html;
 }
 
@@ -312,6 +380,7 @@ const dynamicTables = [
 ];
 
 const seoRows = await fetchSeoContentRows();
+const foundedYear = await fetchFoundedYear();
 const seoValues = new Map(seoRows.map(({ key, value }) => [key, value.trim()]));
 const defaultOgImage = readMetaContent(template, "property", "og:image");
 const defaultGoogleVerification = readMetaContent(
@@ -340,11 +409,14 @@ const resolvedStaticRoutes = Object.fromEntries(
     return [
       route,
       {
-        title: getSeoValue(`seo.${pageKey}.title`, metadata.title),
-        description: getSeoValue(
+        title: applyFoundedYear(
+          getSeoValue(`seo.${pageKey}.title`, metadata.title),
+          foundedYear,
+        ),
+        description: applyFoundedYear(getSeoValue(
           `seo.${pageKey}.description`,
           metadata.description,
-        ),
+        ), foundedYear),
       },
     ];
   }),
@@ -364,7 +436,11 @@ for (const config of dynamicTables) {
       console.warn(`[generate-seo] Skipping invalid ${config.table} row.`);
       continue;
     }
-    const metadata = config.metadata(row);
+    const dynamicMetadata = config.metadata(row);
+    const metadata = {
+      title: applyFoundedYear(dynamicMetadata.title, foundedYear),
+      description: applyFoundedYear(dynamicMetadata.description, foundedYear),
+    };
     const outputPath = path.resolve(dist, `.${route}`, "index.html");
     if (!outputPath.startsWith(`${dist}${path.sep}`)) {
       console.warn(`[generate-seo] Skipping unsafe route ${route}.`);
@@ -373,7 +449,7 @@ for (const config of dynamicTables) {
     await mkdir(path.dirname(outputPath), { recursive: true });
     await writeFile(
       outputPath,
-      renderRouteHtml(route, metadata, globalSeo),
+      renderRouteHtml(route, metadata, globalSeo, foundedYear),
       "utf8",
     );
     sitemapRoutes.push({
@@ -387,7 +463,11 @@ for (const config of dynamicTables) {
 for (const [route, metadata] of Object.entries(resolvedStaticRoutes)) {
   const outputPath = path.resolve(dist, `.${route}`, "index.html");
   await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, renderRouteHtml(route, metadata, globalSeo), "utf8");
+  await writeFile(
+    outputPath,
+    renderRouteHtml(route, metadata, globalSeo, foundedYear),
+    "utf8",
+  );
 }
 
 const sitemapEntries = sitemapRoutes

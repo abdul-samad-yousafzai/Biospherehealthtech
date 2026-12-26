@@ -22,6 +22,7 @@ import {
   getCompanyContactSettings,
   type CompanyContactSettings,
 } from "@/lib/siteContent";
+import { applyFoundedYear, getFoundedYear } from "@/lib/foundedYear";
 import {
   getSocialLinks,
   type SocialLinkRecord,
@@ -43,12 +44,16 @@ const SOCIAL_ICONS: Record<SocialPlatform, IconType> = {
 /** Site-wide footer with brand, quick links, services, and contact info. */
 export function Footer() {
   const [contact, setContact] = useState<CompanyContactSettings>(COMPANY_CONTACT_DEFAULTS);
+  const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
   const [socialLinks, setSocialLinks] = useState<SocialLinkRecord[]>([]);
 
   useEffect(() => {
     let active = true;
     void getCompanyContactSettings().then((settings) => {
       if (active) setContact(settings);
+    });
+    void getFoundedYear().then((year) => {
+      if (active) setFoundedYear(year);
     });
     void getSocialLinks()
       .then((links) => {
@@ -79,7 +84,7 @@ export function Footer() {
             <BrandLogo light />
 
             <p className="mt-5 text-sm leading-relaxed text-white/60">
-              Medical equipment and healthcare solutions since {COMPANY.foundedYear}, Peshawar.
+              {applyFoundedYear("Medical equipment and healthcare solutions since {foundedYear}, Peshawar.", foundedYear)}
             </p>
             <p className="mt-4 flex gap-3 text-sm leading-relaxed text-white/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />

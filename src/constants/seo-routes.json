@@ -5,7 +5,7 @@
   },
   "/about": {
     "title": "About Biosphere Healthtech | Medical Equipment Company in Peshawar",
-    "description": "Founded in 2019, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan."
+    "description": "Founded in {foundedYear}, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan."
   },
   "/products": {
     "title": "Medical Equipment Products | Biosphere Healthtech",

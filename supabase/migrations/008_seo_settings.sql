@@ -3,7 +3,7 @@ values
   ('seo.home.title', 'Biosphere Healthtech | Medical Equipment & Healthcare Solutions'),
   ('seo.home.description', 'Pakistan''s trusted medical equipment partner. Ultrasound sales & service, AMC, thermal printers, and certified installation across Peshawar.'),
   ('seo.about.title', 'About Biosphere Healthtech | Medical Equipment Company in Peshawar'),
-  ('seo.about.description', 'Founded in 2019, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan.'),
+  ('seo.about.description', 'Founded in {foundedYear}, Biosphere Healthtech supplies, installs and maintains diagnostic medical equipment for clinics and hospitals in Pakistan.'),
   ('seo.products.title', 'Medical Equipment Products | Biosphere Healthtech'),
   ('seo.products.description', 'Browse medical equipment and healthcare technology products from Biosphere Healthtech, supplied and supported for clinics and hospitals in Pakistan.'),
   ('seo.services.title', 'Ultrasound Service, AMC & Repair | Biosphere Healthtech'),

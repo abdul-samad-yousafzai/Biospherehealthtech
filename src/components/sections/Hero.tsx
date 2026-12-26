@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import { ArrowRight, Phone, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { GradientBadge } from "@/components/ui/GradientBadge";
-import { HERO } from "@/constants/data";
+import { COMPANY, HERO } from "@/constants/data";
 import { fadeUp, stagger } from "@/lib/motion";
+import { applyFoundedYear, getFoundedYear } from "@/lib/foundedYear";
 
 /** Custom medical SVG illustration — ECG pulse, ultrasound arcs, DNA helix, cross. */
 function MedicalIllustration() {
@@ -111,6 +113,18 @@ function FloatingCard({
 }
 
 export function Hero() {
+  const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
+
+  useEffect(() => {
+    let active = true;
+    void getFoundedYear().then((year) => {
+      if (active) setFoundedYear(year);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="home" className="relative min-h-screen overflow-hidden bg-gradient-dark pt-24 lg:pt-28">
       {/* Mesh blobs */}
@@ -172,7 +186,7 @@ export function Hero() {
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent">
                   <Check className="h-3 w-3" />
                 </span>
-                {b}
+                {applyFoundedYear(b, foundedYear)}
               </li>
             ))}
           </motion.ul>

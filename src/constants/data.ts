@@ -56,7 +56,7 @@ export const HERO = {
     "Biosphere Healthtech supplies, installs, and maintains diagnostic medical equipment, including ultrasound systems, thermal printers, and related healthcare technology for clinics and hospitals in Peshawar and across Khyber Pakhtunkhwa.",
 
   badges: [
-    "Serving Healthcare Providers Since 2019",
+    "Serving Healthcare Providers Since {foundedYear}",
     "Ultrasound Sales & Service",
     "Maintenance & Technical Support",
   ],
@@ -70,7 +70,7 @@ export const ABOUT = {
   visionHeading: "Our Vision",
 
   intro:
-    "Founded in 2019, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.",
+    "Founded in {foundedYear}, Biosphere Healthtech provides medical equipment and healthcare technology services for clinics, hospitals, and healthcare providers. We supply, install, and maintain diagnostic equipment with a focus on dependable technical support and after-sales service.",
 
   mission:
     "To provide reliable medical equipment and innovative healthcare technology solutions while continuously improving healthcare services and accessibility.",
@@ -173,7 +173,7 @@ export const FEATURES = [
   {
     icon: "handshake",
     title: "Healthcare Partnerships",
-    text: "Supporting healthcare providers with medical equipment and technical services since 2019.",
+    text: "Supporting healthcare providers with medical equipment and technical services since {foundedYear}.",
   },
 
   {

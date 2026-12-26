@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { z } from "zod";
 import routeSeo from "@/constants/seo-routes.json";
+import { COMPANY } from "@/constants/data";
+import { applyFoundedYear, getFoundedYear } from "@/lib/foundedYear";
 import { getSiteContentRows } from "@/lib/siteContent";
 
 export const SEO_PAGES = [
@@ -102,15 +104,24 @@ export function useRouteSeo() {
     const defaults = routeMetadata[pathname];
     if (!defaults) return;
 
-    applyRouteMetadata(pathname, defaults);
+    applyRouteMetadata(pathname, {
+      title: applyFoundedYear(defaults.title, COMPANY.foundedYear),
+      description: applyFoundedYear(defaults.description, COMPANY.foundedYear),
+    });
 
     let active = true;
-    void getSiteContentRows()
-      .then((rows) => {
+    void Promise.all([getSiteContentRows(), getFoundedYear()])
+      .then(([rows, foundedYear]) => {
         if (!active) return;
         const metadata = mergeSeoSettingsRows(rows);
         const page = SEO_PAGES.find((entry) => entry.path === pathname);
-        if (page) applyRouteMetadata(pathname, metadata[page.key]);
+        if (page) {
+          const pageMetadata = metadata[page.key];
+          applyRouteMetadata(pathname, {
+            title: applyFoundedYear(pageMetadata.title, foundedYear),
+            description: applyFoundedYear(pageMetadata.description, foundedYear),
+          });
+        }
       })
       .catch((error) => {
         console.error("[seo] Unable to load SEO settings; using seo-routes.json.", error);

@@ -91,8 +91,10 @@ export async function getPublicProductBySlug(slug: string) {
   return result.data as Product | null;
 }
 
-export async function getProductsCount() {
-  const result = await supabase.from("products").select("id", { count: "exact", head: true });
+export async function getProductsCount(publicOnly = false) {
+  let query = supabase.from("products").select("id", { count: "exact", head: true });
+  if (publicOnly) query = query.eq("is_published", true);
+  const result = await query;
   if (result.error) throw result.error;
   return result.count || 0;
 }

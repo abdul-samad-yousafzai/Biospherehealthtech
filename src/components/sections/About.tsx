@@ -1,25 +1,47 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Target, Eye, Trophy, Smile, Settings } from "lucide-react";
+import { Target, Eye, Trophy, Smile, Settings, Package, Users } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
-import { ABOUT, SITE_CONTENT_DEFAULTS } from "@/constants/data";
+import { ABOUT, COMPANY, SITE_CONTENT_DEFAULTS } from "@/constants/data";
 import { fadeUp, stagger } from "@/lib/motion";
 import { getSiteContent, type SiteContent } from "@/lib/siteContent";
+import {
+  applyFoundedYear,
+  getFoundedYear,
+  getKarachiCurrentYear,
+} from "@/lib/foundedYear";
+import {
+  getPublicAboutStats,
+  makeFallbackAboutStats,
+  type DisplayStat,
+  type SiteStatIcon,
+} from "@/lib/siteStats";
 
-const STAT_ICONS: Record<string, React.ReactNode> = {
+const STAT_ICONS: Record<SiteStatIcon, React.ReactNode> = {
   trophy: <Trophy className="h-6 w-6" />,
   smile: <Smile className="h-6 w-6" />,
   gear: <Settings className="h-6 w-6" />,
+  box: <Package className="h-6 w-6" />,
+  users: <Users className="h-6 w-6" />,
 };
 
 export function About() {
   const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
+  const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
+  const [stats, setStats] = useState<DisplayStat[]>(
+    makeFallbackAboutStats(COMPANY.foundedYear, getKarachiCurrentYear()),
+  );
 
   useEffect(() => {
     let active = true;
-    void getSiteContent().then((content) => {
-      if (active) setSiteContent(content);
+    void Promise.all([getSiteContent(), getFoundedYear()]).then(([content, year]) => {
+      if (!active) return;
+      setSiteContent(content);
+      setFoundedYear(year);
+      void getPublicAboutStats(year).then((nextStats) => {
+        if (active) setStats(nextStats);
+      });
     });
     return () => {
       active = false;
@@ -30,11 +52,11 @@ export function About() {
     <section id="about" className="relative bg-neutral-50 py-24 md:py-32">
       <div className="container">
         <SectionHeader
-          eyebrow={<span className="whitespace-pre-line">{siteContent["about.eyebrow"]}</span>}
+          eyebrow={<span className="whitespace-pre-line">{applyFoundedYear(siteContent["about.eyebrow"], foundedYear)}</span>}
           title={
             <>
-              <span className="whitespace-pre-line">{siteContent["about.titlePrefix"]}</span>{" "}
-              <span className="text-gradient whitespace-pre-line">{siteContent["about.titleBrand"]}</span>
+              <span className="whitespace-pre-line">{applyFoundedYear(siteContent["about.titlePrefix"], foundedYear)}</span>{" "}
+              <span className="text-gradient whitespace-pre-line">{applyFoundedYear(siteContent["about.titleBrand"], foundedYear)}</span>
             </>
           }
         />
@@ -48,7 +70,7 @@ export function About() {
         >
           {/* Left */}
           <motion.div variants={fadeUp} className="space-y-6">
-            <p className="whitespace-pre-line text-lg text-neutral-700 leading-relaxed">{siteContent["about.intro"]}</p>
+            <p className="whitespace-pre-line text-lg text-neutral-700 leading-relaxed">{applyFoundedYear(siteContent["about.intro"], foundedYear)}</p>
 
             <div className="rounded-3xl p-[1.5px] bg-gradient-to-br from-primary/40 to-transparent">
               <div className="rounded-[calc(1.5rem-1px)] bg-white p-6 md:p-7 shadow-soft">
@@ -57,8 +79,8 @@ export function About() {
                     <Target className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{siteContent["about.missionHeading"]}</h3>
-                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{siteContent["about.mission"]}</p>
+                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{applyFoundedYear(siteContent["about.missionHeading"], foundedYear)}</h3>
+                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{applyFoundedYear(siteContent["about.mission"], foundedYear)}</p>
                   </div>
                 </div>
               </div>
@@ -71,8 +93,8 @@ export function About() {
                     <Eye className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{siteContent["about.visionHeading"]}</h3>
-                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{siteContent["about.vision"]}</p>
+                    <h3 className="mb-1 whitespace-pre-line font-syne text-xl font-bold text-neutral-900">{applyFoundedYear(siteContent["about.visionHeading"], foundedYear)}</h3>
+                    <p className="whitespace-pre-line text-neutral-500 leading-relaxed">{applyFoundedYear(siteContent["about.vision"], foundedYear)}</p>
                   </div>
                 </div>
               </div>
@@ -81,7 +103,7 @@ export function About() {
 
           {/* Right — stats */}
           <motion.div variants={stagger} className="grid sm:grid-cols-1 gap-5">
-            {ABOUT.stats.map((s) => (
+            {stats.map((s) => (
               <motion.div
                 key={s.label}
                 variants={fadeUp}

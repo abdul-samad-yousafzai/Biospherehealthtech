@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COMPANY, SITE_CONTENT_DEFAULTS } from "@/constants/data";
+import { COMPANY_FOUNDED_YEAR_KEY, foundedYearSchema } from "@/lib/foundedYear";
 import { supabase } from "@/lib/supabase";
 
 export type SiteContentKey = keyof typeof SITE_CONTENT_DEFAULTS;
@@ -33,6 +34,7 @@ export const companyContactSchema = z.object({
     .min(1, "Address is required.")
     .max(200, "Maximum length is 200 characters."),
   whatsapp: phoneNumberSchema,
+  foundedYear: foundedYearSchema,
 });
 
 export type CompanyContactSettings = z.infer<typeof companyContactSchema>;
@@ -48,6 +50,7 @@ export const COMPANY_CONTACT_DEFAULTS: CompanyContactSettings = {
   email: COMPANY.email,
   address: COMPANY.address,
   whatsapp: `+${whatsappNumber}`,
+  foundedYear: COMPANY.foundedYear,
 };
 
 const contactFieldByKey: Record<string, keyof CompanyContactSettings> = {
@@ -56,6 +59,7 @@ const contactFieldByKey: Record<string, keyof CompanyContactSettings> = {
   "contact.email": "email",
   "contact.address": "address",
   "contact.whatsapp": "whatsapp",
+  [COMPANY_FOUNDED_YEAR_KEY]: "foundedYear",
 };
 
 const contactFieldSchemas = {
@@ -74,6 +78,11 @@ export function mergeCompanyContactRows(rows: SiteContentRow[]): CompanyContactS
     if (!field) continue;
 
     const value = row.value.trim();
+    if (field === "foundedYear") {
+      const parsed = foundedYearSchema.safeParse(value);
+      if (parsed.success) contact.foundedYear = parsed.data;
+      continue;
+    }
     if (value && contactFieldSchemas[field].safeParse(value).success) {
       contact[field] = value;
     }

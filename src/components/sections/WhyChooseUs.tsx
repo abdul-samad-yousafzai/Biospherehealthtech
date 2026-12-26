@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Stethoscope, Clock, Award, Zap, Handshake, Wallet } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { FeatureCard } from "@/components/ui/FeatureCard";
-import { FEATURES } from "@/constants/data";
+import { COMPANY, FEATURES } from "@/constants/data";
 import { stagger } from "@/lib/motion";
+import { applyFoundedYear, getFoundedYear } from "@/lib/foundedYear";
 
 const ICONS: Record<string, React.ReactNode> = {
   doctor: <Stethoscope className="h-6 w-6" />,
@@ -15,6 +17,18 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 export function WhyChooseUs() {
+  const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
+
+  useEffect(() => {
+    let active = true;
+    void getFoundedYear().then((year) => {
+      if (active) setFoundedYear(year);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="why-us" className="relative bg-neutral-900 py-24 md:py-32 overflow-hidden">
       <div className="absolute inset-0 grid-pattern opacity-50" />
@@ -37,7 +51,12 @@ export function WhyChooseUs() {
           className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {FEATURES.map((f) => (
-            <FeatureCard key={f.title} icon={ICONS[f.icon]} title={f.title} text={f.text} />
+            <FeatureCard
+              key={f.title}
+              icon={ICONS[f.icon]}
+              title={f.title}
+              text={applyFoundedYear(f.text, foundedYear)}
+            />
           ))}
         </motion.div>
       </div>

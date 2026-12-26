@@ -54,8 +54,10 @@ export async function getTeamMembers(publicOnly = false) {
   return sortTeamMembers(result.data as TeamMember[]);
 }
 
-export async function getTeamCount() {
-  const result = await supabase.from("team_members").select("id", { count: "exact", head: true });
+export async function getTeamCount(publicOnly = false) {
+  let query = supabase.from("team_members").select("id", { count: "exact", head: true });
+  if (publicOnly) query = query.eq("is_published", true);
+  const result = await query;
   if (result.error) throw result.error;
   return result.count || 0;
 }
