@@ -11,6 +11,8 @@ import {
   getFoundedYear,
 } from "@/lib/foundedYear";
 import {
+  filterYearsExperience,
+  getShowYearsExperience,
   getPublicAboutStats,
   type DisplayStat,
   type SiteStatIcon,
@@ -28,6 +30,7 @@ export function About() {
   const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
   const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
   const [stats, setStats] = useState<DisplayStat[]>([]);
+  const [showYearsExperience, setShowYearsExperience] = useState(true);
   const [statsLoaded, setStatsLoaded] = useState(false);
 
   useEffect(() => {
@@ -39,9 +42,11 @@ export function About() {
         setSiteContent(content);
         setFoundedYear(year);
 
-        const nextStats = await getPublicAboutStats(year);
+        const shouldShowYears = await getShowYearsExperience();
+        const nextStats = await getPublicAboutStats(year, shouldShowYears);
         if (active) {
           setStats(nextStats);
+          setShowYearsExperience(shouldShowYears);
           setStatsLoaded(true);
         }
       } catch (error) {
@@ -54,6 +59,8 @@ export function About() {
       active = false;
     };
   }, []);
+
+  const visibleStats = filterYearsExperience(stats, showYearsExperience);
 
   return (
     <section id="about" className="relative bg-neutral-50 py-24 md:py-32">
@@ -109,15 +116,16 @@ export function About() {
           </motion.div>
 
           {/* Right — stats */}
-          <motion.div
-            variants={stagger}
-            className="grid gap-5 sm:grid-cols-1"
-            role={statsLoaded ? undefined : "status"}
-            aria-label={statsLoaded ? undefined : "Loading About statistics"}
-            aria-busy={!statsLoaded}
-          >
-            {!statsLoaded
-              ? Array.from({ length: 3 }, (_, index) => (
+          {(!statsLoaded || visibleStats.length > 0) && (
+            <motion.div
+              variants={stagger}
+              className="grid gap-5 sm:grid-cols-1"
+              role={statsLoaded ? undefined : "status"}
+              aria-label={statsLoaded ? undefined : "Loading About statistics"}
+              aria-busy={!statsLoaded}
+            >
+              {!statsLoaded
+                ? Array.from({ length: 3 }, (_, index) => (
                   <motion.div
                     key={`stats-loading-${index}`}
                     variants={fadeUp}
@@ -133,30 +141,31 @@ export function About() {
                     </div>
                   </motion.div>
                 ))
-              : stats.map((s) => (
-                  <motion.div
-                    key={s.label}
-                    variants={fadeUp}
-                    whileHover={{ y: -4 }}
-                    className="relative overflow-hidden rounded-3xl bg-white p-7 md:p-8 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100"
-                  >
-                    <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-gradient-brand opacity-[0.08]" />
-                    <div className="relative flex items-center gap-6">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-brand text-white shadow-glow">
-                        {STAT_ICONS[s.icon]}
-                      </div>
-                      <div>
-                        <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
-                          <AnimatedCounter target={s.value} suffix={s.suffix} />
+                : visibleStats.map((s) => (
+                    <motion.div
+                      key={s.label}
+                      variants={fadeUp}
+                      whileHover={{ y: -4 }}
+                      className="relative overflow-hidden rounded-3xl bg-white p-7 md:p-8 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100"
+                    >
+                      <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-gradient-brand opacity-[0.08]" />
+                      <div className="relative flex items-center gap-6">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-brand text-white shadow-glow">
+                          {STAT_ICONS[s.icon]}
                         </div>
-                        <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
-                          {s.label}
+                        <div>
+                          <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
+                            <AnimatedCounter target={s.value} suffix={s.suffix} />
+                          </div>
+                          <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
+                            {s.label}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
-          </motion.div>
+                    </motion.div>
+                  ))}
+            </motion.div>
+          )}
         </motion.div>
       </div>
     </section>

@@ -8,10 +8,13 @@ import {
   parseFoundedYear,
 } from "@/lib/foundedYear";
 import {
+  filterYearsExperience,
   makeFallbackAboutStats,
   parseSiteStatRows,
   resolveAboutStats,
+  shouldShowYearsExperience,
   siteStatSchema,
+  type DisplayStat,
   type SiteStatRecord,
 } from "@/lib/siteStats";
 
@@ -96,6 +99,36 @@ describe("founded year", () => {
         source: "manual",
       },
     ]);
+  });
+
+  it("reflows stats when Years Experience is hidden and places it first when shown", () => {
+    const stats: DisplayStat[] = [
+      { value: 200, suffix: "+", label: "Happy Clients", icon: "smile" },
+      { value: 7, suffix: "+", label: "Years Experience", icon: "trophy" },
+      { value: 500, suffix: "+", label: "Equipment Installed", icon: "gear" },
+    ];
+
+    expect(shouldShowYearsExperience("false")).toBe(false);
+    expect(filterYearsExperience(stats, false).map(({ label }) => label)).toEqual([
+      "Happy Clients",
+      "Equipment Installed",
+    ]);
+    expect(shouldShowYearsExperience("true")).toBe(true);
+    expect(filterYearsExperience(stats, true).map(({ label }) => label)).toEqual([
+      "Years Experience",
+      "Happy Clients",
+      "Equipment Installed",
+    ]);
+  });
+
+  it("returns no stats when Years Experience is hidden and no other stats exist", () => {
+    expect(
+      filterYearsExperience(
+        [{ value: 7, suffix: "+", label: "Years Experience", icon: "trophy" }],
+        false,
+      ),
+    ).toEqual([]);
+    expect(resolveAboutStats([], 2019, {}, 2026, false)).toEqual([]);
   });
 
   it("warns and excludes invalid rows so they cannot render empty stat cards", () => {

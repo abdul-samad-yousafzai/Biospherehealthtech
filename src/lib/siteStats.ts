@@ -10,6 +10,7 @@ import {
 
 export const SITE_STAT_SOURCES = ["manual", "products", "team"] as const;
 export const SITE_STAT_ICONS = ["trophy", "smile", "gear", "box", "users"] as const;
+export const SITE_STATS_SHOW_YEARS_KEY = "stats.showYears";
 
 export type SiteStatSource = (typeof SITE_STAT_SOURCES)[number];
 export type SiteStatIcon = (typeof SITE_STAT_ICONS)[number];
@@ -63,6 +64,19 @@ function isYearsExperienceLabel(label: string): boolean {
   return label.trim().toLocaleLowerCase() === "years experience";
 }
 
+export function shouldShowYearsExperience(value: string | null | undefined): boolean {
+  return value?.trim().toLocaleLowerCase() !== "false";
+}
+
+export function filterYearsExperience(
+  stats: DisplayStat[],
+  showYears: boolean,
+): DisplayStat[] {
+  const years = stats.filter((stat) => isYearsExperienceLabel(stat.label));
+  const remaining = stats.filter((stat) => !isYearsExperienceLabel(stat.label));
+  return showYears ? [...years.slice(0, 1), ...remaining] : remaining;
+}
+
 export function parseSiteStatRows(rows: unknown): SiteStatRecord[] {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row: unknown) => {
@@ -103,6 +117,21 @@ export function parseSiteStatRows(rows: unknown): SiteStatRecord[] {
   });
 }
 
+export async function getShowYearsExperience(): Promise<boolean> {
+  try {
+    const result = await supabase
+      .from("site_content")
+      .select("value")
+      .eq("key", SITE_STATS_SHOW_YEARS_KEY)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    return shouldShowYearsExperience(result.data?.value);
+  } catch (error) {
+    console.error("[site-stats] Unable to load Years Experience visibility; showing it by default.", error);
+    return true;
+  }
+}
+
 export function makeFallbackAboutStats(foundedYear: number, currentYear = getKarachiCurrentYear()): DisplayStat[] {
   const years = calculateYearsExperience(foundedYear, currentYear);
   return [
@@ -128,8 +157,11 @@ export function resolveAboutStats(
   foundedYear: number,
   counts: Partial<Record<"products" | "team", number>> = {},
   currentYear = getKarachiCurrentYear(),
+  showYearsExperience = true,
 ): DisplayStat[] {
-  if (rows.length === 0) return makeFallbackAboutStats(foundedYear, currentYear);
+  if (rows.length === 0) {
+    return showYearsExperience ? makeFallbackAboutStats(foundedYear, currentYear) : [];
+  }
   return [
     {
       value: calculateYearsExperience(foundedYear, currentYear),
@@ -179,15 +211,26 @@ export async function getSiteStatCounts(
   };
 }
 
-export async function getPublicAboutStats(foundedYear: number): Promise<DisplayStat[]> {
+export async function getPublicAboutStats(
+  foundedYear: number,
+  showYearsExperience = true,
+): Promise<DisplayStat[]> {
   try {
     const rows = await getSiteStats();
-    if (rows.length === 0) return makeFallbackAboutStats(foundedYear);
+    if (rows.length === 0) {
+      return resolveAboutStats(rows, foundedYear, {}, getKarachiCurrentYear(), showYearsExperience);
+    }
     const counts = await getSiteStatCounts(rows.filter((row) => row.is_active));
-    return resolveAboutStats(rows, foundedYear, counts);
+    return resolveAboutStats(
+      rows,
+      foundedYear,
+      counts,
+      getKarachiCurrentYear(),
+      showYearsExperience,
+    );
   } catch (error) {
-    console.error("[site-stats] Unable to load stats; using default stats.", error);
-    return makeFallbackAboutStats(foundedYear);
+    console.error("[site-stats] Unable to load stats.", error);
+    return showYearsExperience ? makeFallbackAboutStats(foundedYear) : [];
   }
 }
 
