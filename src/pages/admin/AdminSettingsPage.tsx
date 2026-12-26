@@ -958,6 +958,12 @@ export default function AdminSettingsPage() {
                                   aria-invalid={Boolean(errors.text_value)}
                                   className={inputClass}
                                 />
+                                <p className="mt-1 text-xs text-neutral-500">
+                                  {stat.text_value?.length ?? 0}/40
+                                </p>
+                                <p className="mt-1 text-xs text-neutral-500">
+                                  This text is shown in large letters on the website. Keep it short.
+                                </p>
                                 {errors.text_value && (
                                   <p className="mt-1 text-xs text-destructive">
                                     {errors.text_value}

@@ -75,6 +75,7 @@ describe("text-only site stats", () => {
     const markup = renderToStaticMarkup(<AboutStatValue stat={stat} />);
 
     expect(markup).toContain("Open 24/7");
+    expect(markup).toContain("line-clamp-2 text-base font-semibold leading-snug");
     expect(markup).not.toContain("data-animated-counter");
   });
 });

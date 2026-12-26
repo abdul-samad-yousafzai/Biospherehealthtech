@@ -28,9 +28,15 @@ const STAT_ICONS: Record<SiteStatIcon, React.ReactNode> = {
 
 export function AboutStatValue({ stat }: { stat: DisplayStat }) {
   return stat.kind === "text" ? (
-    <>{stat.text_value ?? ""}</>
+    <div className="flex h-12 items-center md:h-[3.75rem]">
+      <span className="line-clamp-2 text-base font-semibold leading-snug text-neutral-900">
+        {stat.text_value ?? ""}
+      </span>
+    </div>
   ) : (
-    <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+    <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
+      <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+    </div>
   );
 }
 
@@ -161,10 +167,8 @@ export function About() {
                         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-brand text-white shadow-glow">
                           {STAT_ICONS[s.icon]}
                         </div>
-                        <div>
-                          <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
-                            <AboutStatValue stat={s} />
-                          </div>
+                        <div className={s.kind === "text" ? "min-w-0" : undefined}>
+                          <AboutStatValue stat={s} />
                           <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
                             {s.label}
                           </div>
