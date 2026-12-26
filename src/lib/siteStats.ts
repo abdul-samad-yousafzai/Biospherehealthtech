@@ -53,27 +53,53 @@ function isCompleteSiteStat(value: ParsedSiteStat): value is SiteStatInput {
   );
 }
 
-type SiteStatRow = {
-  id: unknown;
-  source: unknown;
-  value: unknown;
-  suffix: unknown;
-  label: unknown;
-  icon: unknown;
-  is_active: unknown;
-  display_order: unknown;
-};
-
 const selectFields = "id, source, value, suffix, label, icon, is_active, display_order";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isYearsExperienceLabel(label: string): boolean {
+  return label.trim().toLocaleLowerCase() === "years experience";
+}
 
 export function parseSiteStatRows(rows: unknown): SiteStatRecord[] {
   if (!Array.isArray(rows)) return [];
-  return rows.flatMap((row: SiteStatRow) => {
+  return rows.flatMap((row: unknown) => {
+    if (!isRecord(row)) {
+      console.warn("[site-stats] Dropped invalid site stat row.", {
+        id: undefined,
+        reason: "Expected an object row.",
+      });
+      return [];
+    }
+
     const { id, ...values } = row;
     const parsed = siteStatSchema.safeParse(values);
-    return typeof id === "string" && parsed.success && isCompleteSiteStat(parsed.data)
-      ? [{ id, ...parsed.data }]
-      : [];
+    if (typeof id !== "string") {
+      console.warn("[site-stats] Dropped invalid site stat row.", {
+        id,
+        reason: "Missing or invalid id.",
+      });
+      return [];
+    }
+    if (!parsed.success) {
+      console.warn("[site-stats] Dropped invalid site stat row.", {
+        id,
+        reason: parsed.error.issues
+          .map((issue) => `${issue.path.join(".") || "row"}: ${issue.message}`)
+          .join("; "),
+      });
+      return [];
+    }
+    if (!isCompleteSiteStat(parsed.data)) {
+      console.warn("[site-stats] Dropped invalid site stat row.", {
+        id,
+        reason: "Required stat fields are missing.",
+      });
+      return [];
+    }
+    return [{ id, ...parsed.data }];
   });
 }
 
@@ -87,7 +113,7 @@ export function makeFallbackAboutStats(foundedYear: number, currentYear = getKar
       icon: "trophy",
     },
     ...ABOUT.stats
-      .filter((stat) => stat.label !== "Years Experience")
+      .filter((stat) => !isYearsExperienceLabel(stat.label))
       .map(({ value, suffix, label, icon }) => ({
         value,
         suffix,
@@ -112,7 +138,7 @@ export function resolveAboutStats(
       icon: "trophy",
     },
     ...rows
-      .filter((stat) => stat.is_active)
+      .filter((stat) => stat.is_active && !isYearsExperienceLabel(stat.label))
       .sort((first, second) => first.display_order - second.display_order)
       .map((stat) => ({
         value:

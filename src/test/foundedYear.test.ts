@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ABOUT, COMPANY } from "@/constants/data";
 import {
   applyFoundedYear,
@@ -9,16 +9,18 @@ import {
 } from "@/lib/foundedYear";
 import {
   makeFallbackAboutStats,
+  parseSiteStatRows,
   resolveAboutStats,
   siteStatSchema,
+  type SiteStatRecord,
 } from "@/lib/siteStats";
 
 describe("founded year", () => {
-  it("calculates years experience using a fixed current year with a minimum of one", () => {
-    expect(calculateYearsExperience(2000, 2025)).toBe(25);
-    expect(calculateYearsExperience(2024, 2025)).toBe(1);
-    expect(calculateYearsExperience(2030, 2025)).toBe(1);
-    expect(calculateYearsExperience(2025, 2025)).not.toBeLessThan(1);
+  it("calculates years experience for founded years 2019, 2025, and 2026", () => {
+    expect(calculateYearsExperience(2019, 2026)).toBe(7);
+    expect(calculateYearsExperience(2025, 2026)).toBe(1);
+    expect(calculateYearsExperience(2026, 2026)).toBe(1);
+    expect(calculateYearsExperience(2030, 2026)).toBe(1);
   });
 
   it("replaces every founded-year token and leaves other text intact", () => {
@@ -59,6 +61,87 @@ describe("founded year", () => {
     expect(makeFallbackAboutStats(2030, 2025)[0].value).toBe(1);
   });
 
+  it("ignores database rows labeled Years Experience regardless of case", () => {
+    const rows: SiteStatRecord[] = [
+      {
+        id: "duplicate-years",
+        source: "manual",
+        value: 999,
+        suffix: "+",
+        label: "yEaRs ExPeRiEnCe",
+        icon: "smile",
+        is_active: true,
+        display_order: 0,
+      },
+      {
+        id: "clients",
+        source: "manual",
+        value: 200,
+        suffix: "+",
+        label: "Happy Clients",
+        icon: "smile",
+        is_active: true,
+        display_order: 1,
+      },
+    ];
+
+    const stats = resolveAboutStats(rows, 2019, {}, 2026);
+    expect(stats).toEqual([
+      { value: 7, suffix: "+", label: "Years Experience", icon: "trophy" },
+      {
+        value: 200,
+        suffix: "+",
+        label: "Happy Clients",
+        icon: "smile",
+        source: "manual",
+      },
+    ]);
+  });
+
+  it("warns and excludes invalid rows so they cannot render empty stat cards", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const rows = parseSiteStatRows([
+        {
+          id: "invalid-stat",
+          source: "manual",
+          value: Number.NaN,
+          suffix: "+",
+          label: "Broken",
+          icon: "smile",
+          is_active: true,
+          display_order: 0,
+        },
+        {
+          id: "valid-stat",
+          source: "manual",
+          value: 200,
+          suffix: "+",
+          label: "Happy Clients",
+          icon: "smile",
+          is_active: true,
+          display_order: 1,
+        },
+      ]);
+
+      expect(warn).toHaveBeenCalledWith(
+        "[site-stats] Dropped invalid site stat row.",
+        expect.objectContaining({
+          id: "invalid-stat",
+          reason: expect.stringContaining("value"),
+        }),
+      );
+      const visibleStats = resolveAboutStats(rows, 2019, {}, 2026);
+      expect(visibleStats.map(({ label }) => label)).toEqual([
+        "Years Experience",
+        "Happy Clients",
+      ]);
+      expect(visibleStats.every(({ label }) => label.trim().length > 0)).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("validates stat values, suffixes, labels, and icons", () => {
     const valid = {
       source: "manual",
@@ -72,6 +155,17 @@ describe("founded year", () => {
     expect(siteStatSchema.safeParse(valid).success).toBe(true);
     expect(siteStatSchema.safeParse({ ...valid, value: 100000 }).success).toBe(false);
     expect(siteStatSchema.safeParse({ ...valid, value: -1 }).success).toBe(false);
+    const invalidNumber = siteStatSchema.safeParse({
+      ...valid,
+      value: Number.NaN,
+      label: " ",
+    });
+    expect(invalidNumber.success).toBe(false);
+    if (!invalidNumber.success) {
+      expect(invalidNumber.error.issues.map((issue) => issue.path)).toEqual(
+        expect.arrayContaining([["value"], ["label"]]),
+      );
+    }
     expect(siteStatSchema.safeParse({ ...valid, suffix: "++++++" }).success).toBe(false);
     expect(siteStatSchema.safeParse({ ...valid, label: "A" }).success).toBe(false);
     expect(siteStatSchema.safeParse({ ...valid, icon: "heart" }).success).toBe(false);

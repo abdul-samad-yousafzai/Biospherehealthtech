@@ -9,11 +9,9 @@ import { getSiteContent, type SiteContent } from "@/lib/siteContent";
 import {
   applyFoundedYear,
   getFoundedYear,
-  getKarachiCurrentYear,
 } from "@/lib/foundedYear";
 import {
   getPublicAboutStats,
-  makeFallbackAboutStats,
   type DisplayStat,
   type SiteStatIcon,
 } from "@/lib/siteStats";
@@ -29,20 +27,29 @@ const STAT_ICONS: Record<SiteStatIcon, React.ReactNode> = {
 export function About() {
   const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
   const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
-  const [stats, setStats] = useState<DisplayStat[]>(
-    makeFallbackAboutStats(COMPANY.foundedYear, getKarachiCurrentYear()),
-  );
+  const [stats, setStats] = useState<DisplayStat[]>([]);
+  const [statsLoaded, setStatsLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([getSiteContent(), getFoundedYear()]).then(([content, year]) => {
-      if (!active) return;
-      setSiteContent(content);
-      setFoundedYear(year);
-      void getPublicAboutStats(year).then((nextStats) => {
-        if (active) setStats(nextStats);
-      });
-    });
+    async function loadAboutData() {
+      try {
+        const [content, year] = await Promise.all([getSiteContent(), getFoundedYear()]);
+        if (!active) return;
+        setSiteContent(content);
+        setFoundedYear(year);
+
+        const nextStats = await getPublicAboutStats(year);
+        if (active) {
+          setStats(nextStats);
+          setStatsLoaded(true);
+        }
+      } catch (error) {
+        console.error("[about] Unable to load About statistics.", error);
+      }
+    }
+
+    void loadAboutData();
     return () => {
       active = false;
     };
@@ -102,30 +109,53 @@ export function About() {
           </motion.div>
 
           {/* Right — stats */}
-          <motion.div variants={stagger} className="grid sm:grid-cols-1 gap-5">
-            {stats.map((s) => (
-              <motion.div
-                key={s.label}
-                variants={fadeUp}
-                whileHover={{ y: -4 }}
-                className="relative overflow-hidden rounded-3xl bg-white p-7 md:p-8 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100"
-              >
-                <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-gradient-brand opacity-[0.08]" />
-                <div className="relative flex items-center gap-6">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-brand text-white shadow-glow">
-                    {STAT_ICONS[s.icon]}
-                  </div>
-                  <div>
-                    <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
-                      <AnimatedCounter target={s.value} suffix={s.suffix} />
+          <motion.div
+            variants={stagger}
+            className="grid gap-5 sm:grid-cols-1"
+            role={statsLoaded ? undefined : "status"}
+            aria-label={statsLoaded ? undefined : "Loading About statistics"}
+            aria-busy={!statsLoaded}
+          >
+            {!statsLoaded
+              ? Array.from({ length: 3 }, (_, index) => (
+                  <motion.div
+                    key={`stats-loading-${index}`}
+                    variants={fadeUp}
+                    aria-hidden="true"
+                    className="relative overflow-hidden rounded-3xl bg-white p-7 md:p-8 shadow-soft border border-neutral-100"
+                  >
+                    <div className="relative flex items-center gap-6">
+                      <div className="h-16 w-16 shrink-0 animate-pulse rounded-2xl bg-neutral-100" />
+                      <div className="space-y-3">
+                        <div className="h-12 w-28 animate-pulse rounded bg-neutral-100" />
+                        <div className="h-4 w-36 animate-pulse rounded bg-neutral-100" />
+                      </div>
                     </div>
-                    <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
-                      {s.label}
+                  </motion.div>
+                ))
+              : stats.map((s) => (
+                  <motion.div
+                    key={s.label}
+                    variants={fadeUp}
+                    whileHover={{ y: -4 }}
+                    className="relative overflow-hidden rounded-3xl bg-white p-7 md:p-8 shadow-soft hover:shadow-elegant transition-shadow border border-neutral-100"
+                  >
+                    <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-gradient-brand opacity-[0.08]" />
+                    <div className="relative flex items-center gap-6">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-brand text-white shadow-glow">
+                        {STAT_ICONS[s.icon]}
+                      </div>
+                      <div>
+                        <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
+                          <AnimatedCounter target={s.value} suffix={s.suffix} />
+                        </div>
+                        <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
+                          {s.label}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+                  </motion.div>
+                ))}
           </motion.div>
         </motion.div>
       </div>
