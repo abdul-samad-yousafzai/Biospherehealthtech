@@ -118,17 +118,6 @@ export function Contact() {
                           <div className="text-xs uppercase tracking-wider text-neutral-500 font-medium">{i.label}</div>
                           <div className="mt-1 flex items-center gap-2 text-neutral-900 font-medium break-all">
                             <a href={i.href} className="hover:text-primary transition-colors">{i.value}</a>
-                            {whatsappHref && (
-                              <a
-                                href={whatsappHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="WhatsApp"
-                                className="shrink-0 text-accent transition-colors hover:text-primary"
-                              >
-                                <FaWhatsapp className="h-4 w-4" />
-                              </a>
-                            )}
                           </div>
                         </div>
                       </div>

@@ -71,7 +71,6 @@ export function Footer() {
   const emailHref = buildMailtoHref(contact.email);
   const phoneHref = buildTelephoneHref(contact.phone);
   const phone1Href = buildTelephoneHref(contact.phone1);
-  const whatsappHref = buildWhatsAppHref(contact.whatsapp);
 
   return (
     <footer className="relative bg-neutral-900 text-white/80">
@@ -154,22 +153,9 @@ export function Footer() {
               <li className="flex gap-3">
                 <Phone className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                 {phoneHref ? (
-                  <span className="flex items-center gap-2">
-                    <a href={phoneHref} className="hover:text-accent transition-colors">
-                      {contact.phone}
-                    </a>
-                    {whatsappHref && (
-                      <a
-                        href={whatsappHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="WhatsApp"
-                        className="text-accent transition-colors hover:text-white"
-                      >
-                        <FaWhatsapp className="h-4 w-4" />
-                      </a>
-                    )}
-                  </span>
+                  <a href={phoneHref} className="hover:text-accent transition-colors">
+                    {contact.phone}
+                  </a>
                 ) : (
                   <span>{contact.phone}</span>
                 )}
@@ -177,22 +163,9 @@ export function Footer() {
               <li className="flex gap-3">
                 <Phone className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                 {phone1Href ? (
-                  <span className="flex items-center gap-2">
-                    <a href={phone1Href} className="hover:text-accent transition-colors">
-                      {contact.phone1}
-                    </a>
-                    {whatsappHref && (
-                      <a
-                        href={whatsappHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="WhatsApp"
-                        className="text-accent transition-colors hover:text-white"
-                      >
-                        <FaWhatsapp className="h-4 w-4" />
-                      </a>
-                    )}
-                  </span>
+                  <a href={phone1Href} className="hover:text-accent transition-colors">
+                    {contact.phone1}
+                  </a>
                 ) : (
                   <span>{contact.phone1}</span>
                 )}
