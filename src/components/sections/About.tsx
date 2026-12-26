@@ -40,6 +40,15 @@ export function AboutStatValue({ stat }: { stat: DisplayStat }) {
   );
 }
 
+export function AboutStatLabel({ label }: { label: string }) {
+  const trimmedLabel = label.trim();
+  return trimmedLabel ? (
+    <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
+      {trimmedLabel}
+    </div>
+  ) : null;
+}
+
 export function About() {
   const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
   const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
@@ -169,9 +178,7 @@ export function About() {
                         </div>
                         <div className={s.kind === "text" ? "min-w-0" : undefined}>
                           <AboutStatValue stat={s} />
-                          <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
-                            {s.label}
-                          </div>
+                          <AboutStatLabel label={s.label} />
                         </div>
                       </div>
                     </motion.div>

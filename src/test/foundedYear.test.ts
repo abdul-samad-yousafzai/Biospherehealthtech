@@ -219,16 +219,16 @@ describe("founded year", () => {
     const invalidNumber = siteStatSchema.safeParse({
       ...valid,
       value: Number.NaN,
-      label: " ",
     });
     expect(invalidNumber.success).toBe(false);
     if (!invalidNumber.success) {
       expect(invalidNumber.error.issues.map((issue) => issue.path)).toEqual(
-        expect.arrayContaining([["value"], ["label"]]),
+        expect.arrayContaining([["value"]]),
       );
     }
     expect(siteStatSchema.safeParse({ ...valid, suffix: "++++++" }).success).toBe(false);
-    expect(siteStatSchema.safeParse({ ...valid, label: "A" }).success).toBe(false);
+    expect(siteStatSchema.safeParse({ ...valid, label: "A" }).success).toBe(true);
+    expect(siteStatSchema.safeParse({ ...valid, label: "x".repeat(41) }).success).toBe(false);
     expect(siteStatSchema.safeParse({ ...valid, icon: "heart" }).success).toBe(false);
   });
 });

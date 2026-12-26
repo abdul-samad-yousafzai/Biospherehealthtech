@@ -989,6 +989,9 @@ export default function AdminSettingsPage() {
                                 aria-invalid={Boolean(errors.label)}
                                 className={inputClass}
                               />
+                              <p className="mt-1 text-xs text-neutral-500">
+                                Optional. Shown under the number. Keep it short.
+                              </p>
                               {errors.label && (
                                 <p className="mt-1 text-xs text-destructive">{errors.label}</p>
                               )}

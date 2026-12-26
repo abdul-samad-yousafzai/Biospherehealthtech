@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AboutStatValue } from "@/components/sections/About";
+import { AboutStatLabel, AboutStatValue } from "@/components/sections/About";
 import { siteStatSchema, type SiteStatInput } from "@/lib/siteStats";
 
 vi.mock("@/components/ui/AnimatedCounter", () => ({
@@ -77,5 +77,36 @@ describe("text-only site stats", () => {
     expect(markup).toContain("Open 24/7");
     expect(markup).toContain("line-clamp-2 text-base font-semibold leading-snug");
     expect(markup).not.toContain("data-animated-counter");
+  });
+
+  it("accepts an empty label and rejects labels longer than 40 characters", () => {
+    expect(
+      siteStatSchema.safeParse({
+        ...baseStat,
+        kind: "number",
+        text_value: null,
+        label: "",
+      }).success,
+    ).toBe(true);
+    expect(
+      siteStatSchema.safeParse({
+        ...baseStat,
+        kind: "number",
+        text_value: null,
+        label: "x".repeat(41),
+      }).success,
+    ).toBe(false);
+    const parsedNullLabel = siteStatSchema.safeParse({
+      ...baseStat,
+      kind: "number",
+      text_value: null,
+      label: null,
+    });
+    expect(parsedNullLabel.success && parsedNullLabel.data.label).toBe("");
+  });
+
+  it("does not render a label element when the label is empty or whitespace", () => {
+    expect(renderToStaticMarkup(<AboutStatLabel label="" />)).toBe("");
+    expect(renderToStaticMarkup(<AboutStatLabel label="   " />)).toBe("");
   });
 });

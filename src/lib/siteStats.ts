@@ -37,7 +37,10 @@ const siteStatFields = {
   source: z.enum(SITE_STAT_SOURCES),
   value: z.number().int().min(0).max(99999),
   suffix: z.string().max(5),
-  label: z.string().trim().min(2).max(40),
+  label: z.preprocess(
+    (value) => (value === null || value === undefined ? "" : value),
+    z.string().trim().max(40),
+  ),
   icon: z.enum(SITE_STAT_ICONS),
   is_active: z.boolean(),
   display_order: z.number().int().min(0),
