@@ -10,11 +10,15 @@ import {
 
 export const SITE_STAT_SOURCES = ["manual", "products", "team"] as const;
 export const SITE_STAT_ICONS = ["trophy", "smile", "gear", "box", "users"] as const;
+export const SITE_STAT_KINDS = ["number", "text"] as const;
 export const SITE_STATS_SHOW_YEARS_KEY = "stats.showYears";
 
 export type SiteStatSource = (typeof SITE_STAT_SOURCES)[number];
 export type SiteStatIcon = (typeof SITE_STAT_ICONS)[number];
+export type SiteStatKind = (typeof SITE_STAT_KINDS)[number];
 export type SiteStatInput = {
+  kind: SiteStatKind;
+  text_value: string | null;
   source: SiteStatSource;
   value: number;
   suffix: string;
@@ -29,7 +33,7 @@ export type DisplayStat = Omit<SiteStatInput, "source" | "is_active" | "display_
   source?: SiteStatSource;
 };
 
-export const siteStatSchema = z.object({
+const siteStatFields = {
   source: z.enum(SITE_STAT_SOURCES),
   value: z.number().int().min(0).max(99999),
   suffix: z.string().max(5),
@@ -37,7 +41,24 @@ export const siteStatSchema = z.object({
   icon: z.enum(SITE_STAT_ICONS),
   is_active: z.boolean(),
   display_order: z.number().int().min(0),
-});
+};
+
+export const siteStatSchema = z
+  .discriminatedUnion("kind", [
+    z.object({
+      ...siteStatFields,
+      kind: z.literal("number"),
+      text_value: z.unknown().optional(),
+    }),
+    z.object({
+      ...siteStatFields,
+      kind: z.literal("text"),
+      text_value: z.string().trim().min(1, "Text is required.").max(40),
+    }),
+  ])
+  .transform((stat) =>
+    stat.kind === "number" ? { ...stat, text_value: null } : stat,
+  );
 
 export const siteStatsSchema = z.array(siteStatSchema);
 type ParsedSiteStat = z.infer<typeof siteStatSchema>;
@@ -45,6 +66,8 @@ type ParsedSiteStat = z.infer<typeof siteStatSchema>;
 function isCompleteSiteStat(value: ParsedSiteStat): value is SiteStatInput {
   return (
     value.source !== undefined &&
+    value.kind !== undefined &&
+    (value.text_value === null || typeof value.text_value === "string") &&
     value.value !== undefined &&
     value.suffix !== undefined &&
     value.label !== undefined &&
@@ -54,7 +77,7 @@ function isCompleteSiteStat(value: ParsedSiteStat): value is SiteStatInput {
   );
 }
 
-const selectFields = "id, source, value, suffix, label, icon, is_active, display_order";
+const selectFields = "id, kind, text_value, source, value, suffix, label, icon, is_active, display_order";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -140,6 +163,8 @@ export function makeFallbackAboutStats(foundedYear: number, currentYear = getKar
       suffix: "+",
       label: "Years Experience",
       icon: "trophy",
+      kind: "number",
+      text_value: null,
     },
     ...ABOUT.stats
       .filter((stat) => !isYearsExperienceLabel(stat.label))
@@ -148,6 +173,8 @@ export function makeFallbackAboutStats(foundedYear: number, currentYear = getKar
         suffix,
         label,
         icon: SITE_STAT_ICONS.includes(icon as SiteStatIcon) ? (icon as SiteStatIcon) : "trophy",
+        kind: "number" as const,
+        text_value: null,
       })),
   ];
 }
@@ -168,6 +195,8 @@ export function resolveAboutStats(
       suffix: "+",
       label: "Years Experience",
       icon: "trophy",
+      kind: "number",
+      text_value: null,
     },
     ...rows
       .filter((stat) => stat.is_active && !isYearsExperienceLabel(stat.label))
@@ -180,6 +209,8 @@ export function resolveAboutStats(
         suffix: stat.suffix,
         label: stat.label,
         icon: stat.icon,
+        kind: stat.kind,
+        text_value: stat.text_value,
         source: stat.source,
       })),
   ];
@@ -243,6 +274,8 @@ export async function saveSiteStats(stats: SiteStatSaveInput[]): Promise<SiteSta
     const payload: SiteStatInput = {
       ...values,
       label: values.label.trim(),
+      text_value:
+        values.kind === "number" ? null : values.text_value?.trim() ?? "",
     };
     const result = id
       ? await supabase

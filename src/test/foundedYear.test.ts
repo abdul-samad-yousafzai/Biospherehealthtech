@@ -55,6 +55,8 @@ describe("founded year", () => {
       suffix: "+",
       label: "Years Experience",
       icon: "trophy",
+      kind: "number",
+      text_value: null,
     });
     expect(stats.slice(1).map(({ label, value }) => ({ label, value }))).toEqual(
       ABOUT.stats
@@ -68,6 +70,8 @@ describe("founded year", () => {
     const rows: SiteStatRecord[] = [
       {
         id: "duplicate-years",
+        kind: "number",
+        text_value: null,
         source: "manual",
         value: 999,
         suffix: "+",
@@ -78,6 +82,8 @@ describe("founded year", () => {
       },
       {
         id: "clients",
+        kind: "number",
+        text_value: null,
         source: "manual",
         value: 200,
         suffix: "+",
@@ -90,12 +96,21 @@ describe("founded year", () => {
 
     const stats = resolveAboutStats(rows, 2019, {}, 2026);
     expect(stats).toEqual([
-      { value: 7, suffix: "+", label: "Years Experience", icon: "trophy" },
+      {
+        value: 7,
+        suffix: "+",
+        label: "Years Experience",
+        icon: "trophy",
+        kind: "number",
+        text_value: null,
+      },
       {
         value: 200,
         suffix: "+",
         label: "Happy Clients",
         icon: "smile",
+        kind: "number",
+        text_value: null,
         source: "manual",
       },
     ]);
@@ -103,9 +118,9 @@ describe("founded year", () => {
 
   it("reflows stats when Years Experience is hidden and places it first when shown", () => {
     const stats: DisplayStat[] = [
-      { value: 200, suffix: "+", label: "Happy Clients", icon: "smile" },
-      { value: 7, suffix: "+", label: "Years Experience", icon: "trophy" },
-      { value: 500, suffix: "+", label: "Equipment Installed", icon: "gear" },
+      { value: 200, suffix: "+", label: "Happy Clients", icon: "smile", kind: "number", text_value: null },
+      { value: 7, suffix: "+", label: "Years Experience", icon: "trophy", kind: "number", text_value: null },
+      { value: 500, suffix: "+", label: "Equipment Installed", icon: "gear", kind: "number", text_value: null },
     ];
 
     expect(shouldShowYearsExperience("false")).toBe(false);
@@ -124,7 +139,14 @@ describe("founded year", () => {
   it("returns no stats when Years Experience is hidden and no other stats exist", () => {
     expect(
       filterYearsExperience(
-        [{ value: 7, suffix: "+", label: "Years Experience", icon: "trophy" }],
+        [{
+          value: 7,
+          suffix: "+",
+          label: "Years Experience",
+          icon: "trophy",
+          kind: "number",
+          text_value: null,
+        }],
         false,
       ),
     ).toEqual([]);
@@ -137,6 +159,8 @@ describe("founded year", () => {
       const rows = parseSiteStatRows([
         {
           id: "invalid-stat",
+          kind: "number",
+          text_value: null,
           source: "manual",
           value: Number.NaN,
           suffix: "+",
@@ -147,6 +171,8 @@ describe("founded year", () => {
         },
         {
           id: "valid-stat",
+          kind: "number",
+          text_value: null,
           source: "manual",
           value: 200,
           suffix: "+",
@@ -177,6 +203,8 @@ describe("founded year", () => {
 
   it("validates stat values, suffixes, labels, and icons", () => {
     const valid = {
+      kind: "number",
+      text_value: null,
       source: "manual",
       value: 99999,
       suffix: "+++++",

@@ -35,11 +35,13 @@ import {
   getSiteStats,
   saveSiteStats,
   SITE_STAT_ICONS,
+  SITE_STAT_KINDS,
   SITE_STAT_SOURCES,
   SITE_STATS_SHOW_YEARS_KEY,
   shouldShowYearsExperience,
   siteStatsSchema,
   type SiteStatInput,
+  type SiteStatKind,
   type SiteStatRecord,
   type SiteStatSaveInput,
 } from "@/lib/siteStats";
@@ -227,6 +229,28 @@ export default function AdminSettingsPage() {
     }));
   }
 
+  function updateSiteStatKind(index: number, kind: SiteStatKind) {
+    setSiteStats((current) =>
+      current.map((stat, statIndex) =>
+        statIndex === index
+          ? {
+              ...stat,
+              kind,
+              text_value: kind === "number" ? null : stat.text_value ?? "",
+            }
+          : stat,
+      ),
+    );
+    setSiteStatErrors((current) => ({
+      ...current,
+      [index]: {
+        ...current[index],
+        kind: undefined,
+        text_value: undefined,
+      },
+    }));
+  }
+
   async function onSocialLinksSave() {
     setSaveMessage(null);
     setSaveError(null);
@@ -341,6 +365,8 @@ export default function AdminSettingsPage() {
     setSiteStats((current) => [
       ...current,
       {
+        kind: "number",
+        text_value: null,
         source: "manual",
         value: 0,
         suffix: "+",
@@ -363,6 +389,8 @@ export default function AdminSettingsPage() {
     if (!parsed.success) {
       const nextErrors: SiteStatFieldErrors = {};
       const fieldNames: (keyof SiteStatInput)[] = [
+        "kind",
+        "text_value",
         "source",
         "value",
         "suffix",
@@ -392,6 +420,8 @@ export default function AdminSettingsPage() {
     const payload: SiteStatSaveInput[] = siteStats.map(({ id, ...values }) => ({
       ...values,
       label: values.label.trim(),
+      text_value:
+        values.kind === "number" ? null : values.text_value?.trim() ?? "",
       ...(id ? { id } : {}),
     }));
 
@@ -781,6 +811,33 @@ export default function AdminSettingsPage() {
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div>
                               <label
+                                htmlFor={`${rowKey}-kind`}
+                                className="mb-2 block text-sm font-semibold text-neutral-800"
+                              >
+                                Type
+                              </label>
+                              <select
+                                id={`${rowKey}-kind`}
+                                value={stat.kind}
+                                onChange={(event) => {
+                                  const kind = SITE_STAT_KINDS.find(
+                                    (candidate) => candidate === event.target.value,
+                                  );
+                                  if (kind) updateSiteStatKind(index, kind);
+                                }}
+                                aria-invalid={Boolean(errors.kind)}
+                                className={inputClass}
+                              >
+                                <option value="number">Number</option>
+                                <option value="text">Text only</option>
+                              </select>
+                              {errors.kind && (
+                                <p className="mt-1 text-xs text-destructive">{errors.kind}</p>
+                              )}
+                            </div>
+
+                            <div>
+                              <label
                                 htmlFor={`${rowKey}-source`}
                                 className="mb-2 block text-sm font-semibold text-neutral-800"
                               >
@@ -821,63 +878,93 @@ export default function AdminSettingsPage() {
                               )}
                             </div>
 
-                            <div>
-                              <label
-                                htmlFor={`${rowKey}-value`}
-                                className="mb-2 block text-sm font-semibold text-neutral-800"
-                              >
-                                Value
-                              </label>
-                              <input
-                                id={`${rowKey}-value`}
-                                type="number"
-                                min={0}
-                                max={99999}
-                                value={Number.isFinite(displayedValue) ? displayedValue : ""}
-                                disabled={stat.source !== "manual"}
-                                onChange={(event) =>
-                                  updateSiteStat(
-                                    index,
-                                    "value",
-                                    event.target.value === ""
-                                      ? Number.NaN
-                                      : Number(event.target.value),
-                                  )
-                                }
-                                aria-invalid={Boolean(errors.value)}
-                                className={`${inputClass} disabled:bg-neutral-50`}
-                              />
-                              {stat.source !== "manual" && (
-                                <p className="mt-1 text-xs text-neutral-500">
-                                  Automatically counted from published {stat.source}.
-                                </p>
-                              )}
-                              {errors.value && (
-                                <p className="mt-1 text-xs text-destructive">{errors.value}</p>
-                              )}
-                            </div>
+                            {stat.kind === "number" ? (
+                              <>
+                                <div>
+                                  <label
+                                    htmlFor={`${rowKey}-value`}
+                                    className="mb-2 block text-sm font-semibold text-neutral-800"
+                                  >
+                                    Value
+                                  </label>
+                                  <input
+                                    id={`${rowKey}-value`}
+                                    type="number"
+                                    min={0}
+                                    max={99999}
+                                    value={Number.isFinite(displayedValue) ? displayedValue : ""}
+                                    disabled={stat.source !== "manual"}
+                                    onChange={(event) =>
+                                      updateSiteStat(
+                                        index,
+                                        "value",
+                                        event.target.value === ""
+                                          ? Number.NaN
+                                          : Number(event.target.value),
+                                      )
+                                    }
+                                    aria-invalid={Boolean(errors.value)}
+                                    className={`${inputClass} disabled:bg-neutral-50`}
+                                  />
+                                  {stat.source !== "manual" && (
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                      Automatically counted from published {stat.source}.
+                                    </p>
+                                  )}
+                                  {errors.value && (
+                                    <p className="mt-1 text-xs text-destructive">{errors.value}</p>
+                                  )}
+                                </div>
 
-                            <div>
-                              <label
-                                htmlFor={`${rowKey}-suffix`}
-                                className="mb-2 block text-sm font-semibold text-neutral-800"
-                              >
-                                Suffix
-                              </label>
-                              <input
-                                id={`${rowKey}-suffix`}
-                                value={stat.suffix}
-                                maxLength={5}
-                                onChange={(event) =>
-                                  updateSiteStat(index, "suffix", event.target.value)
-                                }
-                                aria-invalid={Boolean(errors.suffix)}
-                                className={inputClass}
-                              />
-                              {errors.suffix && (
-                                <p className="mt-1 text-xs text-destructive">{errors.suffix}</p>
-                              )}
-                            </div>
+                                <div>
+                                  <label
+                                    htmlFor={`${rowKey}-suffix`}
+                                    className="mb-2 block text-sm font-semibold text-neutral-800"
+                                  >
+                                    Suffix
+                                  </label>
+                                  <input
+                                    id={`${rowKey}-suffix`}
+                                    value={stat.suffix}
+                                    maxLength={5}
+                                    onChange={(event) =>
+                                      updateSiteStat(index, "suffix", event.target.value)
+                                    }
+                                    aria-invalid={Boolean(errors.suffix)}
+                                    className={inputClass}
+                                  />
+                                  {errors.suffix && (
+                                    <p className="mt-1 text-xs text-destructive">{errors.suffix}</p>
+                                  )}
+                                </div>
+                              </>
+                            ) : (
+                              <div>
+                                <label
+                                  htmlFor={`${rowKey}-text-value`}
+                                  className="mb-2 block text-sm font-semibold text-neutral-800"
+                                >
+                                  Text
+                                </label>
+                                <input
+                                  id={`${rowKey}-text-value`}
+                                  type="text"
+                                  value={stat.text_value ?? ""}
+                                  maxLength={40}
+                                  required
+                                  onChange={(event) =>
+                                    updateSiteStat(index, "text_value", event.target.value)
+                                  }
+                                  aria-invalid={Boolean(errors.text_value)}
+                                  className={inputClass}
+                                />
+                                {errors.text_value && (
+                                  <p className="mt-1 text-xs text-destructive">
+                                    {errors.text_value}
+                                  </p>
+                                )}
+                              </div>
+                            )}
 
                             <div>
                               <label

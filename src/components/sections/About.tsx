@@ -26,6 +26,14 @@ const STAT_ICONS: Record<SiteStatIcon, React.ReactNode> = {
   users: <Users className="h-6 w-6" />,
 };
 
+export function AboutStatValue({ stat }: { stat: DisplayStat }) {
+  return stat.kind === "text" ? (
+    <>{stat.text_value ?? ""}</>
+  ) : (
+    <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+  );
+}
+
 export function About() {
   const [siteContent, setSiteContent] = useState<SiteContent>({ ...SITE_CONTENT_DEFAULTS });
   const [foundedYear, setFoundedYear] = useState(COMPANY.foundedYear);
@@ -155,7 +163,7 @@ export function About() {
                         </div>
                         <div>
                           <div className="text-5xl md:text-6xl font-space font-bold text-neutral-900 leading-none">
-                            <AnimatedCounter target={s.value} suffix={s.suffix} />
+                            <AboutStatValue stat={s} />
                           </div>
                           <div className="mt-2 text-sm font-medium uppercase tracking-wider text-neutral-500">
                             {s.label}
