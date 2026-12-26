@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Save } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { SITE_CONTENT_DEFAULTS } from "@/constants/data";
 import {
+  getChangedSiteContentRows,
+  getSiteContent,
   getSiteContentRows,
   mergeSiteContentRows,
-  saveSiteContent,
+  saveSiteContentRows,
   type SiteContent,
   type SiteContentKey,
 } from "@/lib/siteContent";
+import { formatSupabaseError } from "@/lib/socialLinks";
 
 const fieldSchema = z.string().trim().min(1, "This field cannot be empty.").max(1000, "Maximum length is 1000 characters.");
 
@@ -45,6 +47,7 @@ export default function AdminSiteContentPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const loadedValues = useRef<Values | null>(null);
   const {
     register,
     handleSubmit,
@@ -52,15 +55,17 @@ export default function AdminSiteContentPage() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { ...SITE_CONTENT_DEFAULTS },
   });
 
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const rows = await getSiteContentRows();
-        if (active) reset(mergeSiteContentRows(rows));
+        const content = await getSiteContent();
+        if (active) {
+          loadedValues.current = content;
+          reset(content);
+        }
       } catch (error) {
         if (active) {
           const message = error instanceof Error ? error.message : "Unknown error.";
@@ -79,11 +84,37 @@ export default function AdminSiteContentPage() {
   async function onSubmit(values: Values) {
     setSaveMessage(null);
     setSaveError(null);
+    const original = loadedValues.current;
+    if (!original) {
+      setSaveError("Site content has not loaded yet. Please try again.");
+      return;
+    }
+
+    const changedRows = getChangedSiteContentRows(original, values);
+    if (changedRows.length === 0) {
+      setSaveMessage("No changes to save.");
+      return;
+    }
+
     try {
-      await saveSiteContent(values);
+      await saveSiteContentRows(changedRows);
+      const savedValues = mergeSiteContentRows(await getSiteContentRows());
+      const mismatches = changedRows.filter(
+        ({ key, value }) => savedValues[key] !== value,
+      );
+      if (mismatches.length > 0) {
+        const labels = mismatches
+          .map(({ key }) => fields.find((field) => field.key === key)?.label ?? key)
+          .join(", ");
+        setSaveError(`Saved values did not match for: ${labels}.`);
+        return;
+      }
+
+      loadedValues.current = savedValues;
+      reset(savedValues);
       setSaveMessage("Site content saved. Changes appear on the site within a few minutes.");
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save site content.");
+      setSaveError(formatSupabaseError(error, "Unable to save site content."));
     }
   }
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ABOUT, SITE_CONTENT_DEFAULTS } from "@/constants/data";
-import { mergeSiteContentRows } from "@/lib/siteContent";
+import {
+  getChangedSiteContentRows,
+  mergeSiteContentRows,
+} from "@/lib/siteContent";
 
 describe("site content defaults", () => {
   it("uses the original About text when the table is empty", () => {
@@ -23,5 +26,23 @@ describe("site content defaults", () => {
     expect(content["about.intro"]).toBe("Updated introduction.\nSecond line.");
     expect(content["about.mission"]).toBe(ABOUT.mission);
     expect(content["about.vision"]).toBe(ABOUT.vision);
+  });
+
+  it("does not send unchanged fields", () => {
+    expect(
+      getChangedSiteContentRows(
+        { ...SITE_CONTENT_DEFAULTS },
+        { ...SITE_CONTENT_DEFAULTS },
+      ),
+    ).toEqual([]);
+  });
+
+  it("sends only changed fields with trimmed values", () => {
+    expect(
+      getChangedSiteContentRows(
+        { ...SITE_CONTENT_DEFAULTS },
+        { ...SITE_CONTENT_DEFAULTS, "about.intro": "  Updated intro.  " },
+      ),
+    ).toEqual([{ key: "about.intro", value: "Updated intro." }]);
   });
 });

@@ -103,6 +103,15 @@ export function mergeSiteContentRows(rows: SiteContentRow[]): SiteContent {
   return content;
 }
 
+export function getChangedSiteContentRows(
+  original: SiteContent,
+  updated: SiteContent,
+): SiteContentRow[] {
+  return (Object.keys(SITE_CONTENT_DEFAULTS) as SiteContentKey[])
+    .filter((key) => original[key].trim() !== updated[key].trim())
+    .map((key) => ({ key, value: updated[key].trim() }));
+}
+
 export async function getSiteContentRows(): Promise<SiteContentRow[]> {
   const result = await supabase.from("site_content").select("key, value");
   if (result.error) throw result.error;
