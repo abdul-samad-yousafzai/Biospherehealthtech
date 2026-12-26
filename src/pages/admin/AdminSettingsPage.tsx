@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { supabase } from "@/lib/supabase";
 import {
   COMPANY_CONTACT_DEFAULTS,
   companyContactSchema,
@@ -40,13 +39,6 @@ import {
   type SiteStatRecord,
   type SiteStatSaveInput,
 } from "@/lib/siteStats";
-import {
-  mergeSeoSettingsRows,
-  SEO_PAGES,
-  SEO_SETTINGS_DEFAULTS,
-  seoSettingsSchema,
-  type SeoSettingsForm,
-} from "@/lib/seo";
 
 const inputClass =
   "w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10";
@@ -126,17 +118,6 @@ export default function AdminSettingsPage() {
     defaultValues: COMPANY_CONTACT_DEFAULTS,
   });
 
-  const {
-    register: registerSeo,
-    handleSubmit: submitSeo,
-    reset: resetSeo,
-    watch: watchSeo,
-    formState: { errors: seoErrors, isSubmitting: savingSeo },
-  } = useForm<SeoSettingsForm>({
-    resolver: zodResolver(seoSettingsSchema),
-    defaultValues: SEO_SETTINGS_DEFAULTS,
-  });
-
   useEffect(() => {
     let active = true;
     async function load() {
@@ -149,7 +130,6 @@ export default function AdminSettingsPage() {
         const counts = await getSiteStatCounts(stats);
         if (active) {
           resetContact(mergeCompanyContactRows(contentRows));
-          resetSeo(mergeSeoSettingsRows(contentRows));
           setSocialLinks(links.map(({ id, ...values }) => ({ ...values, id })));
           setSiteStats(stats.map(({ id, ...values }) => ({ ...values, id })));
           setSiteStatCounts(counts);
@@ -167,7 +147,7 @@ export default function AdminSettingsPage() {
     return () => {
       active = false;
     };
-  }, [resetContact, resetSeo]);
+  }, [resetContact]);
 
   async function onContactSubmit(values: CompanyContactSettings) {
     setSaveMessage(null);
@@ -182,25 +162,6 @@ export default function AdminSettingsPage() {
       setSaveMessage("Contact details saved. Changes appear on the site within a few minutes.");
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Unable to save contact details.");
-    }
-  }
-
-  async function onSeoSubmit(values: SeoSettingsForm) {
-    setSaveMessage(null);
-    setSaveError(null);
-    const rows = SEO_PAGES.flatMap(({ key }) => [
-      { key: `seo.${key}.title`, value: values[key].title.trim() },
-      { key: `seo.${key}.description`, value: values[key].description.trim() },
-    ]);
-
-    try {
-      const result = await supabase
-        .from("site_content")
-        .upsert(rows, { onConflict: "key" });
-      if (result.error) throw result.error;
-      setSaveMessage("SEO settings saved.");
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Unable to save SEO settings.");
     }
   }
 
@@ -432,7 +393,7 @@ export default function AdminSettingsPage() {
           </p>
           <h1 className="mt-2 font-syne text-3xl font-bold text-neutral-900">Settings</h1>
           <p className="mt-2 text-sm text-neutral-500">
-            Manage company contact details, social media accounts, and SEO.
+            Manage company contact details, social media accounts, and stats.
           </p>
         </div>
 
@@ -698,106 +659,6 @@ export default function AdminSettingsPage() {
                 )}
                 {savingSocialLinks ? "Saving..." : "Save social accounts"}
               </button>
-            </section>
-
-            <section>
-              <h2 className="font-syne text-xl font-bold text-neutral-900">SEO</h2>
-              <p className="mt-2 rounded-xl border border-primary/10 bg-primary/5 px-4 py-3 text-sm text-neutral-600">
-                SEO changes appear in Google after the site is rebuilt.
-              </p>
-
-              <form onSubmit={submitSeo(onSeoSubmit)} className="mt-4 space-y-4" noValidate>
-                {SEO_PAGES.map(({ key, label }) => {
-                  const titleError = seoErrors[key]?.title?.message;
-                  const descriptionError = seoErrors[key]?.description?.message;
-                  const titleLength = watchSeo(`${key}.title`)?.length ?? 0;
-                  const descriptionLength = watchSeo(`${key}.description`)?.length ?? 0;
-
-                  return (
-                    <section
-                      key={key}
-                      className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-soft"
-                    >
-                      <h3 className="mb-4 font-syne text-lg font-bold text-neutral-900">{label}</h3>
-                      <div>
-                        <label
-                          htmlFor={`seo-${key}-title`}
-                          className="mb-2 block text-sm font-semibold text-neutral-800"
-                        >
-                          Title
-                        </label>
-                        <input
-                          id={`seo-${key}-title`}
-                          {...registerSeo(`${key}.title`)}
-                          maxLength={70}
-                          aria-invalid={Boolean(titleError)}
-                          aria-describedby={titleError ? `seo-${key}-title-error` : undefined}
-                          className={inputClass}
-                        />
-                        {titleError && (
-                          <p id={`seo-${key}-title-error`} className="mt-1 text-xs text-destructive">
-                            {titleError}
-                          </p>
-                        )}
-                        <p className={`mt-1 text-right text-xs ${titleLength > 60 ? "text-primary" : "text-neutral-400"}`}>
-                          {titleLength}/70 characters
-                          {titleLength > 60 && " — Recommended maximum is 60 characters."}
-                        </p>
-                      </div>
-                      <div className="mt-4">
-                        <label
-                          htmlFor={`seo-${key}-description`}
-                          className="mb-2 block text-sm font-semibold text-neutral-800"
-                        >
-                          Description
-                        </label>
-                        <textarea
-                          id={`seo-${key}-description`}
-                          {...registerSeo(`${key}.description`)}
-                          maxLength={160}
-                          rows={3}
-                          aria-invalid={Boolean(descriptionError)}
-                          aria-describedby={
-                            descriptionError ? `seo-${key}-description-error` : undefined
-                          }
-                          className={`${inputClass} resize-y`}
-                        />
-                        {descriptionError && (
-                          <p
-                            id={`seo-${key}-description-error`}
-                            className="mt-1 text-xs text-destructive"
-                          >
-                            {descriptionError}
-                          </p>
-                        )}
-                        <p
-                          className={`mt-1 text-right text-xs ${
-                            descriptionLength > 155 ? "text-primary" : "text-neutral-400"
-                          }`}
-                        >
-                          {descriptionLength}/160 characters
-                          {descriptionLength > 155 && " — Recommended maximum is 155 characters."}
-                        </p>
-                        <p className="mt-1 text-xs text-neutral-500">
-                          Use {"{foundedYear}"} to insert the founded year automatically.
-                        </p>
-                      </div>
-                    </section>
-                  );
-                })}
-                <button
-                  type="submit"
-                  disabled={savingSeo}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-5 py-3 text-sm font-semibold text-white shadow-glow disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {savingSeo ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  {savingSeo ? "Saving..." : "Save SEO settings"}
-                </button>
-              </form>
             </section>
 
             <section>
