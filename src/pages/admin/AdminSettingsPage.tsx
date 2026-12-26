@@ -12,6 +12,8 @@ import {
 } from "@/lib/siteContent";
 import {
   COMPANY_FOUNDED_YEAR_KEY,
+  calculateYearsExperience,
+  foundedYearSchema,
   getKarachiCurrentYear,
 } from "@/lib/foundedYear";
 import {
@@ -34,6 +36,8 @@ import {
   saveSiteStats,
   SITE_STAT_ICONS,
   SITE_STAT_SOURCES,
+  SITE_STATS_SHOW_YEARS_KEY,
+  shouldShowYearsExperience,
   siteStatsSchema,
   type SiteStatInput,
   type SiteStatRecord,
@@ -98,6 +102,11 @@ export default function AdminSettingsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [socialLinks, setSocialLinks] = useState<EditableSocialLink[]>([]);
   const [siteStats, setSiteStats] = useState<SiteStatSaveInput[]>([]);
+  const [showYearsExperience, setShowYearsExperience] = useState(true);
+  const [savingYearsExperience, setSavingYearsExperience] = useState(false);
+  const [savedFoundedYear, setSavedFoundedYear] = useState(
+    COMPANY_CONTACT_DEFAULTS.foundedYear,
+  );
   const [siteStatCounts, setSiteStatCounts] = useState<
     Partial<Record<"products" | "team", number>>
   >({});
@@ -112,6 +121,7 @@ export default function AdminSettingsPage() {
     register: registerContact,
     handleSubmit: submitContact,
     reset: resetContact,
+    watch: watchContact,
     formState: { errors: contactErrors, isSubmitting: savingContact },
   } = useForm<CompanyContactSettings>({
     resolver: zodResolver(companyContactSchema),
@@ -129,7 +139,14 @@ export default function AdminSettingsPage() {
         ]);
         const counts = await getSiteStatCounts(stats);
         if (active) {
-          resetContact(mergeCompanyContactRows(contentRows));
+          const contactSettings = mergeCompanyContactRows(contentRows);
+          resetContact(contactSettings);
+          setSavedFoundedYear(contactSettings.foundedYear);
+          setShowYearsExperience(
+            shouldShowYearsExperience(
+              contentRows.find(({ key }) => key === SITE_STATS_SHOW_YEARS_KEY)?.value,
+            ),
+          );
           setSocialLinks(links.map(({ id, ...values }) => ({ ...values, id })));
           setSiteStats(stats.map(({ id, ...values }) => ({ ...values, id })));
           setSiteStatCounts(counts);
@@ -149,6 +166,12 @@ export default function AdminSettingsPage() {
     };
   }, [resetContact]);
 
+  const foundedYearValue = watchContact("foundedYear");
+  const parsedFoundedYear = foundedYearSchema.safeParse(foundedYearValue);
+  const calculatedYearsExperience = calculateYearsExperience(
+    parsedFoundedYear.success ? parsedFoundedYear.data : savedFoundedYear,
+  );
+
   async function onContactSubmit(values: CompanyContactSettings) {
     setSaveMessage(null);
     setSaveError(null);
@@ -159,9 +182,32 @@ export default function AdminSettingsPage() {
 
     try {
       await saveSiteContentRows(rows);
+      setSavedFoundedYear(values.foundedYear);
       setSaveMessage("Contact details saved. Changes appear on the site within a few minutes.");
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Unable to save contact details.");
+    }
+  }
+
+  async function onYearsExperienceVisibilityChange(show: boolean) {
+    setSaveMessage(null);
+    setSaveError(null);
+    setSavingYearsExperience(true);
+    try {
+      await saveSiteContentRows([
+        {
+          key: SITE_STATS_SHOW_YEARS_KEY,
+          value: show ? "true" : "false",
+        },
+      ]);
+      setShowYearsExperience(show);
+      setSaveMessage("Years Experience visibility saved.");
+    } catch (error) {
+      setSaveError(
+        formatSupabaseError(error, "Unable to save Years Experience visibility."),
+      );
+    } finally {
+      setSavingYearsExperience(false);
     }
   }
 
@@ -673,6 +719,37 @@ export default function AdminSettingsPage() {
                   Add stat
                 </button>
               </div>
+
+              <article className="mt-4 flex flex-col justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-soft sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="font-semibold text-neutral-800">
+                    Years Experience (calculated)
+                  </h3>
+                  <p className="mt-1 text-sm text-neutral-500">
+                    {calculatedYearsExperience}+ Years Experience
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showYearsExperience}
+                    aria-label="Show Years Experience"
+                    disabled={savingYearsExperience}
+                    onClick={() =>
+                      void onYearsExperienceVisibilityChange(!showYearsExperience)
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${showYearsExperience ? "bg-accent" : "bg-neutral-300"}`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${showYearsExperience ? "translate-x-5" : "translate-x-0.5"}`}
+                    />
+                  </button>
+                  <span className="text-sm text-neutral-600">
+                    {showYearsExperience ? "Shown" : "Hidden"}
+                  </span>
+                </div>
+              </article>
 
               {siteStats.length === 0 ? (
                 <p className="mt-4 rounded-2xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-sm text-neutral-500">
